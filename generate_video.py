@@ -16,14 +16,31 @@ PROMPTS = [
     "A highly realistic macro ASMR video of a human hand slowly slicing a block of white kinetic sand with a sharp knife, tiny grains falling softly. Extremely detailed texture, fixed close-up camera, soft studio lighting, photorealistic footage, natural synchronized crunchy cutting sound, no music, no talking, vertical 9:16.",
 ]
 
+
+def get_number(name, default):
+    value = os.environ.get(name, "").strip()
+    if not value:
+        return default
+    try:
+        return float(value)
+    except ValueError:
+        print(name, "ki value number nahi hai, default use ho raha hai:", default)
+        return default
+
+
 prompt = os.environ.get("CUSTOM_PROMPT", "").strip()
 if not prompt:
     day = datetime.date.today().timetuple().tm_yday
     prompt = PROMPTS[day % len(PROMPTS)]
 
+width = get_number("VIDEO_WIDTH", 576)
+height = get_number("VIDEO_HEIGHT", 1024)
+duration = get_number("VIDEO_DURATION", 3)
+
 token = os.environ.get("HF_TOKEN") or None
 
 print("Prompt:", prompt)
+print("Size:", width, "x", height, "Duration:", duration)
 
 try:
     try:
@@ -34,9 +51,9 @@ try:
     result = client.predict(
         prompt=prompt,
         image_path=None,
-        height=1472,
-        width=832,
-        duration_s=4,
+        height=height,
+        width=width,
+        duration_s=duration,
         seed=42,
         decoder="conv",
         auto_len=False,
@@ -47,6 +64,8 @@ try:
 except Exception as error:
     print("Video generate nahi hui. Error:")
     print(error)
+    if "quota" in str(error).lower():
+        print("Quota khatam hai. Reset ka wait karein ya size/duration aur kam karein.")
     sys.exit(1)
 
 print("Result:", result)
