@@ -1,14 +1,18 @@
-
 name: Satisfying Shorts Automation
 
 on:
   workflow_dispatch:
 
-  schedule:
-    - cron: "30 4 * * *"
+  push:
+    paths:
+      - "input/**"
 
 permissions:
   contents: write
+
+concurrency:
+  group: shorts-processing
+  cancel-in-progress: false
 
 jobs:
   make-video:
