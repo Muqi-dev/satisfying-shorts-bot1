@@ -6,6 +6,18 @@ on:
       prompt:
         description: "Custom prompt (khali chhodein to roz ka rotating prompt use hoga)"
         required: false
+      width:
+        description: "Width"
+        required: false
+        default: "576"
+      height:
+        description: "Height"
+        required: false
+        default: "1024"
+      duration:
+        description: "Duration seconds"
+        required: false
+        default: "3"
 
 jobs:
   generate:
@@ -28,6 +40,9 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           CUSTOM_PROMPT: ${{ inputs.prompt }}
+          VIDEO_WIDTH: ${{ inputs.width }}
+          VIDEO_HEIGHT: ${{ inputs.height }}
+          VIDEO_DURATION: ${{ inputs.duration }}
         run: python generate_video.py
 
       - name: Save video artifact
