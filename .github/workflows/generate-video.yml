@@ -1,0 +1,38 @@
+name: Generate Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "Custom prompt (khali chhodein to roz ka rotating prompt use hoga)"
+        required: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install gradio_client
+        run: pip install gradio_client
+
+      - name: Generate video
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          CUSTOM_PROMPT: ${{ inputs.prompt }}
+        run: python generate_video.py
+
+      - name: Save video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-video
+          path: generated/*
+          retention-days: 3
