@@ -1,0 +1,30 @@
+name: API Check
+
+on:
+  workflow_dispatch:
+    inputs:
+      space:
+        description: "Space ka naam, jaise username/space-name"
+        required: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install gradio_client
+        run: pip install gradio_client
+
+      - name: Check Space API
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          SPACE_NAME: ${{ inputs.space }}
+        run: python api_check.py
