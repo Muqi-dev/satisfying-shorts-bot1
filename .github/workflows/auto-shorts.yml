@@ -2,7 +2,7 @@ name: Auto Shorts
 
 on:
   schedule:
-    - cron: "30 10 * * *"
+    - cron: "0 15 * * *"
 
   workflow_dispatch:
     inputs:
@@ -56,6 +56,15 @@ jobs:
           LOOP_COUNT: "3"
           DO_ENHANCE: "true"
         run: python daily_run.py
+
+      - name: Post to Facebook and Instagram
+        if: ${{ always() && (github.event_name == 'schedule' || inputs.dry_run == false) }}
+        continue-on-error: true
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: python social_post.py
 
       - name: Save video artifact
         if: always()
