@@ -103,7 +103,12 @@ def ask_gemini(material, recent_titles):
         print("GEMINI_API_KEY nahi mili, built-in prompt use hoga.")
         return None
 
-    model = env_text("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    models = [env_text("GEMINI_MODEL", "gemini-3.5-flash-lite"), "gemini-flash-latest"]
+    unique_models = []
+    for model_name in models:
+        if model_name not in unique_models:
+            unique_models.append(model_name)
+
     avoid = "; ".join(recent_titles) if recent_titles else "none"
 
     instruction = (
@@ -121,43 +126,55 @@ def ask_gemini(material, recent_titles):
         '{"title": "catchy English YouTube title under 60 characters, no hashtags", "prompt": "the full prompt"}'
     )
 
-    url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
-    response = requests.post(
-        url,
-        headers={"x-goog-api-key": key, "Content-Type": "application/json"},
-        json={
-            "contents": [{"parts": [{"text": instruction}]}],
-            "generationConfig": {
-                "temperature": 1.0,
-                "responseMimeType": "application/json",
-            },
-        },
-        timeout=60,
-    )
+    last_error = "koi jawab nahi mila"
 
-    if response.status_code != 200:
-        raise ValueError("Gemini HTTP " + str(response.status_code) + ": " + response.text[:300])
+    for model in unique_models:
+        url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
 
-    body = response.json()
-    candidates = body.get("candidates") or []
-    if not candidates:
-        raise ValueError("Gemini ne koi jawab nahi diya: " + str(body)[:300])
+        for attempt in range(3):
+            try:
+                response = requests.post(
+                    url,
+                    headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+                    json={
+                        "contents": [{"parts": [{"text": instruction}]}],
+                        "generationConfig": {
+                            "temperature": 1.0,
+                            "responseMimeType": "application/json",
+                        },
+                    },
+                    timeout=60,
+                )
+            except Exception as error:
+                last_error = model + ": " + str(error)
+                time.sleep(15)
+                continue
 
-    parts = candidates[0].get("content", {}).get("parts", [])
-    text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
-    if not text.strip():
-        raise ValueError("Gemini ka jawab khali tha: " + str(body)[:300])
+            if response.status_code in (429, 500, 503, 504):
+                last_error = model + " HTTP " + str(response.status_code)
+                print(last_error, "- intezar kar ke dobara try hoga.")
+                time.sleep(20 * (attempt + 1))
+                continue
 
-    try:
-        data = parse_json_text(text)
-    except Exception:
-        raise ValueError("Gemini ka jawab JSON nahi tha. Jawab ka shuru: " + text[:300])
+            if response.status_code != 200:
+                last_error = model + " HTTP " + str(response.status_code) + ": " + response.text[:200]
+                break
 
-    title = str(data.get("title", "")).strip()[:90]
-    prompt = str(data.get("prompt", "")).strip()
-    if len(prompt) < 80 or not title:
-        raise ValueError("Gemini ka title ya prompt theek nahi tha: " + text[:300])
-    return title, prompt
+            try:
+                body = response.json()
+                parts = body["candidates"][0]["content"]["parts"]
+                text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+                data = parse_json_text(text)
+                title = str(data.get("title", "")).strip()[:90]
+                prompt = str(data.get("prompt", "")).strip()
+                if len(prompt) >= 80 and title:
+                    return title, prompt
+                last_error = model + ": title ya prompt theek nahi tha"
+            except Exception as error:
+                last_error = model + ": jawab samajh nahi aya (" + str(error) + ")"
+            break
+
+    raise ValueError(last_error)
 
 
 def make_test_video(path):
