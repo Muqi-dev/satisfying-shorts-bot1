@@ -227,4 +227,157 @@ def process_video(source, target, loops):
             "ffmpeg", "-y",
             "-stream_loop", str(loops - 1),
             "-i", source,
-            "-vf", "scale=720:1280:flags=lancz
+            "-vf", "scale=720:1280:flags=lanczos,fps=30",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "160k",
+            "-movflags", "+faststart",
+            target,
+        ],
+        check=True,
+    )
+
+
+def upload_to_youtube(path, title, description, privacy):
+    client_id = env_text("YT_CLIENT_ID")
+    client_secret = env_text("YT_CLIENT_SECRET")
+    refresh_token = env_text("YT_REFRESH_TOKEN")
+
+    if not (client_id and client_secret and refresh_token):
+        print("YouTube secrets nahi mile, upload skip ho gaya.")
+        return None
+
+    if not client_id.endswith(".apps.googleusercontent.com"):
+        print("WARNING: YT_CLIENT_ID ke end mein .apps.googleusercontent.com nahi hai. Shayad galat value paste hui hai.")
+    if not client_secret.startswith("GOCSPX-"):
+        print("WARNING: YT_CLIENT_SECRET aam taur par GOCSPX- se shuru hota hai. Shayad shuru ke letters reh gaye hain.")
+    if not refresh_token.startswith("1//"):
+        print("WARNING: YT_REFRESH_TOKEN aam taur par 1// se shuru hota hai. Shayad galat value paste hui hai.")
+
+    from google.oauth2.credentials import Credentials
+    from googleapiclient.discovery import build
+    from googleapiclient.http import MediaFileUpload
+
+    creds = Credentials(
+        token=None,
+        refresh_token=refresh_token,
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=client_id,
+        client_secret=client_secret,
+        scopes=["https://www.googleapis.com/auth/youtube.upload"],
+    )
+    youtube = build("youtube", "v3", credentials=creds, cache_discovery=False)
+
+    def do_upload(with_ai_flag):
+        status = {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}
+        if with_ai_flag:
+            status["containsSyntheticMedia"] = True
+        body = {
+            "snippet": {
+                "title": title,
+                "description": description,
+                "tags": ["shorts", "asmr", "satisfying", "oddlysatisfying"],
+                "categoryId": "24",
+            },
+            "status": status,
+        }
+        media = MediaFileUpload(path, mimetype="video/mp4", chunksize=-1, resumable=True)
+        request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
+        response = None
+        while response is None:
+            _, response = request.next_chunk()
+        return response
+
+    try:
+        response = do_upload(True)
+    except Exception as error:
+        if "invalid_client" in str(error) or "invalid_grant" in str(error):
+            raise
+        print("AI-flag ke saath upload fail hua, bina flag ke dobara try:", error)
+        response = do_upload(False)
+        print("Note: YouTube Studio mein jaa kar 'altered content' (AI) wala option khud on karein.")
+
+    return response.get("id")
+
+
+def main():
+    dry_run = env_true("DRY_RUN")
+    privacy = "private" if dry_run else env_text("YT_PRIVACY", "private")
+    loops = env_number("LOOP_COUNT", 3)
+
+    os.makedirs(OUT_DIR, exist_ok=True)
+
+    day = datetime.date.today().timetuple().tm_yday
+    index = day % len(MATERIALS)
+    material = MATERIALS[index]
+
+    history = load_history()
+    recent_titles = [item.get("title", "") for item in history[-10:]]
+
+    chosen = None
+    try:
+        chosen = ask_gemini(material, recent_titles)
+    except Exception as error:
+        print("Gemini se prompt nahi bana, built-in prompt use hoga. Wajah:", error)
+
+    if chosen:
+        title, prompt = chosen
+        print("Prompt Gemini ne banaya.")
+    else:
+        title, prompt = FALLBACK[index]
+        print("Built-in prompt use ho raha hai.")
+
+    print("Title:", title)
+    print("Prompt:", prompt)
+
+    raw_path = os.path.join(OUT_DIR, "raw.mp4")
+    final_path = os.path.join(OUT_DIR, "final.mp4")
+    sent_prompt = ""
+
+    if dry_run:
+        print("DRY RUN: HF GPU quota use nahi hoga, test video ban rahi hai.")
+        make_test_video(raw_path)
+        title = "TEST - delete me"
+    else:
+        result = generate_with_space(prompt)
+        print("Result:", result)
+        video = result[0]
+        if isinstance(video, dict):
+            video = video.get("video") or video.get("path")
+        if not video or not os.path.exists(str(video)):
+            print("Video file nahi mili.")
+            sys.exit(1)
+        shutil.copy(str(video), raw_path)
+        try:
+            sent_prompt = str(result[1])
+        except Exception:
+            pass
+
+    process_video(raw_path, final_path, loops)
+
+    with open(os.path.join(OUT_DIR, "info.txt"), "w", encoding="utf-8") as f:
+        f.write("TITLE:\n" + title + "\n\nMERA PROMPT:\n" + prompt + "\n\nMODEL KO GAYA HUA PROMPT:\n" + sent_prompt + "\n")
+
+    if not dry_run:
+        history.append(
+            {
+                "date": datetime.date.today().isoformat(),
+                "title": title,
+                "prompt": prompt,
+            }
+        )
+        save_history(history)
+
+    description = title + "\n\n#shorts #asmr #satisfying #oddlysatisfying\n\nAI-generated video."
+
+    try:
+        video_id = upload_to_youtube(final_path, title, description, privacy)
+        if video_id:
+            print("YouTube upload ho gayi. Video ID:", video_id, "Privacy:", privacy)
+    except Exception as error:
+        print("YouTube upload fail hui:", error)
+        print("Video artifact mein save hai, wahan se download kar sakte hain.")
+        sys.exit(1)
+
+
+main()
