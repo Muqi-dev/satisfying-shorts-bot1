@@ -10,6 +10,10 @@ on:
         description: "Dry run (HF quota use nahi hoga). Asal generation ke liye tick hatayein"
         type: boolean
         default: true
+      test_buffer:
+        description: "Sirf test: Buffer mein DRAFT banaye (kuch publish nahi hoga)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -57,13 +61,15 @@ jobs:
           DO_ENHANCE: "true"
         run: python daily_run.py
 
-      - name: Post to Facebook and Instagram
-        if: ${{ always() && (github.event_name == 'schedule' || inputs.dry_run == false) }}
+      - name: Post to Facebook, Instagram and TikTok
+        if: ${{ always() && (github.event_name == 'schedule' || inputs.dry_run == false || inputs.test_buffer == true) }}
         continue-on-error: true
         env:
+          SOCIAL_TEST_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
         run: python social_post.py
 
       - name: Save video artifact
