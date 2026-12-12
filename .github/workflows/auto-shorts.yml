@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Dry run (HF quota use nahi hoga). Asal generation ke liye tick hatayein"
+        description: "Dry run (HF quota use nahi hoga). ASAL run ke liye tick HATAYEIN"
         type: boolean
         default: true
       test_buffer:
@@ -53,11 +53,11 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-          YT_PRIVACY: "private"
+          YT_PRIVACY: "public"
           VIDEO_WIDTH: "576"
           VIDEO_HEIGHT: "1024"
-          VIDEO_DURATION: "3"
-          LOOP_COUNT: "3"
+          VIDEO_DURATION: "8"
+          TARGET_SECONDS: "15"
           DO_ENHANCE: "true"
         run: python daily_run.py
 
