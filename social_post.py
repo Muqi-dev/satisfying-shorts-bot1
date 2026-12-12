@@ -1,16 +1,25 @@
+import base64
+import datetime
+import json
 import os
 import sys
 import time
 
 import requests
 
-API = "https://graph.facebook.com/v26.0"
+FB_API = "https://graph.facebook.com/v26.0"
+BUFFER_API = "https://api.buffer.com"
+BUFFER_UPLOADS = "https://uploads.buffer.com/uploads"
 VIDEO = "generated/final.mp4"
 INFO = "generated/info.txt"
 
 
 def env_text(name):
     return os.environ.get(name, "").strip()
+
+
+def env_true(name):
+    return os.environ.get(name, "").strip().lower() == "true"
 
 
 def read_title():
@@ -30,6 +39,8 @@ def check(response, step):
     return response.json()
 
 
+# ---------------- Facebook ----------------
+
 def post_facebook(caption):
     page_id = env_text("FB_PAGE_ID")
     token = env_text("FB_PAGE_TOKEN")
@@ -39,7 +50,7 @@ def post_facebook(caption):
 
     start = check(
         requests.post(
-            API + "/" + page_id + "/video_reels",
+            FB_API + "/" + page_id + "/video_reels",
             json={"upload_phase": "start", "access_token": token},
             timeout=60,
         ),
@@ -66,7 +77,7 @@ def post_facebook(caption):
 
     finish = check(
         requests.post(
-            API + "/" + page_id + "/video_reels",
+            FB_API + "/" + page_id + "/video_reels",
             json={
                 "access_token": token,
                 "video_id": video_id,
@@ -81,6 +92,8 @@ def post_facebook(caption):
     print("Facebook Reel submit ho gayi:", finish)
 
 
+# ---------------- Instagram ----------------
+
 def post_instagram(caption):
     ig_id = env_text("IG_USER_ID")
     token = env_text("FB_PAGE_TOKEN")
@@ -92,7 +105,7 @@ def post_instagram(caption):
 
     create = check(
         requests.post(
-            API + "/" + ig_id + "/media",
+            FB_API + "/" + ig_id + "/media",
             headers=auth,
             json={"media_type": "REELS", "upload_type": "resumable", "caption": caption},
             timeout=60,
@@ -121,7 +134,7 @@ def post_instagram(caption):
     for _ in range(30):
         status = check(
             requests.get(
-                API + "/" + container,
+                FB_API + "/" + container,
                 headers=auth,
                 params={"fields": "status_code"},
                 timeout=60,
@@ -142,7 +155,7 @@ def post_instagram(caption):
 
     published = check(
         requests.post(
-            API + "/" + ig_id + "/media_publish",
+            FB_API + "/" + ig_id + "/media_publish",
             headers=auth,
             json={"creation_id": container},
             timeout=60,
@@ -152,17 +165,169 @@ def post_instagram(caption):
     print("Instagram Reel publish ho gayi:", published)
 
 
+# ---------------- TikTok (Buffer) ----------------
+
+def b64(text):
+    return base64.b64encode(text.encode("utf-8")).decode("ascii")
+
+
+def buffer_graphql(query, key):
+    response = requests.post(
+        BUFFER_API,
+        headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+        json={"query": query},
+        timeout=60,
+    )
+    if response.status_code != 200:
+        raise RuntimeError("Buffer API HTTP " + str(response.status_code) + ": " + response.text[:300])
+    body = response.json()
+    if body.get("errors"):
+        raise RuntimeError("Buffer API error: " + json.dumps(body["errors"])[:500])
+    return body["data"]
+
+
+def buffer_org_id(key):
+    forced = env_text("BUFFER_ORG_ID")
+    if forced:
+        return forced
+    data = buffer_graphql("query { account { organizations { id name } } }", key)
+    orgs = data["account"]["organizations"]
+    if not orgs:
+        raise RuntimeError("Buffer account mein koi organization nahi mili.")
+    return orgs[0]["id"]
+
+
+def buffer_channel_id(key, org_id):
+    forced = env_text("BUFFER_CHANNEL_ID")
+    if forced:
+        return forced
+    data = buffer_graphql(
+        'query { channels(input: { organizationId: "' + org_id + '" }) { id name service } }',
+        key,
+    )
+    channels = data["channels"]
+    for channel in channels:
+        if channel.get("service") == "tiktok":
+            return channel["id"]
+    names = ", ".join(str(c.get("service")) for c in channels)
+    raise RuntimeError("Buffer mein TikTok channel nahi mila. Connected channels: " + names)
+
+
+def buffer_upload(key, org_id):
+    size = os.path.getsize(VIDEO)
+    metadata = "filename " + b64("final.mp4") + ",organizationId " + b64(org_id)
+
+    with open(VIDEO, "rb") as f:
+        response = requests.post(
+            BUFFER_UPLOADS,
+            headers={
+                "Authorization": "Bearer " + key,
+                "Tus-Resumable": "1.0.0",
+                "Content-Type": "application/offset+octet-stream",
+                "Upload-Length": str(size),
+                "Upload-Metadata": metadata,
+            },
+            data=f,
+            timeout=600,
+        )
+
+    if response.status_code not in (200, 201):
+        raise RuntimeError("Buffer upload fail: HTTP " + str(response.status_code) + " " + response.text[:300])
+
+    asset = response.json()
+    asset_id = asset["id"]
+    status = asset.get("status")
+    wait = 5
+
+    for _ in range(8):
+        if status == "ready":
+            return asset_id
+        if status == "failed":
+            raise RuntimeError("Buffer ne video process nahi ki.")
+        time.sleep(wait)
+        wait = min(wait * 2, 60)
+        data = buffer_graphql(
+            'query { assets(input: { organizationId: "' + org_id + '", ids: ["' + asset_id + '"] }) { edges { node { id status type } } } }',
+            key,
+        )
+        edges = data["assets"]["edges"]
+        if edges:
+            status = edges[0]["node"]["status"]
+
+    raise RuntimeError("Buffer asset ready nahi hui.")
+
+
+def buffer_create_post(key, channel_id, asset_id, caption, scheduling_type, as_draft):
+    due_time = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=15)
+    due = due_time.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    draft_part = "saveToDraft: true, " if as_draft else ""
+
+    query = (
+        "mutation { createPost(input: { "
+        + "text: " + json.dumps(caption) + ", "
+        + 'channelId: "' + channel_id + '", '
+        + "schedulingType: " + scheduling_type + ", "
+        + "mode: customScheduled, "
+        + 'dueAt: "' + due + '", '
+        + draft_part
+        + 'assets: [ { video: { id: "' + asset_id + '" } } ] '
+        + "}) { ... on PostActionSuccess { post { id dueAt } } ... on MutationError { message } } }"
+    )
+
+    data = buffer_graphql(query, key)
+    result = data["createPost"]
+    if result.get("post"):
+        return result["post"]
+    raise RuntimeError(str(result.get("message") or result))
+
+
+def post_tiktok(caption, as_draft):
+    key = env_text("BUFFER_API_KEY")
+    if not key:
+        print("BUFFER_API_KEY nahi mili, TikTok skip.")
+        return
+
+    org_id = buffer_org_id(key)
+    channel_id = buffer_channel_id(key, org_id)
+    asset_id = buffer_upload(key, org_id)
+    print("Video Buffer par upload ho gayi.")
+
+    try:
+        post = buffer_create_post(key, channel_id, asset_id, caption, "automatic", as_draft)
+        print("TikTok post Buffer mein ban gayi (automatic):", post)
+    except RuntimeError as first_error:
+        print("Automatic post nahi bani:", first_error)
+        print("Notification mode try ho raha hai (Buffer mobile app par reminder aayega).")
+        post = buffer_create_post(key, channel_id, asset_id, caption, "notification", as_draft)
+        print("TikTok post Buffer mein ban gayi (notification):", post)
+
+
+# ---------------- Main ----------------
+
 def main():
     if not os.path.exists(VIDEO):
         print("Video nahi mili, social posting skip.")
         return
 
-    caption = read_title() + "\n\n#satisfying #asmr #oddlysatisfying #reels\n\nAI-generated video."
-    failed = False
+    test_mode = env_true("SOCIAL_TEST_MODE")
+    title = read_title()
+    meta_caption = title + "\n\n#satisfying #asmr #oddlysatisfying #reels\n\nAI-generated video."
+    tiktok_caption = title + "\n\n#satisfying #asmr #oddlysatisfying #fyp\n\nAI-generated video."
 
-    for name, func in (("Facebook", post_facebook), ("Instagram", post_instagram)):
+    if test_mode:
+        print("TEST MODE: Facebook/Instagram skip, TikTok (Buffer) mein sirf DRAFT banega.")
+        jobs = [("TikTok", lambda: post_tiktok(tiktok_caption, True))]
+    else:
+        jobs = [
+            ("Facebook", lambda: post_facebook(meta_caption)),
+            ("Instagram", lambda: post_instagram(meta_caption)),
+            ("TikTok", lambda: post_tiktok(tiktok_caption, False)),
+        ]
+
+    failed = False
+    for name, func in jobs:
         try:
-            func(caption)
+            func()
         except Exception as error:
             failed = True
             print(name, "par posting fail hui:", error)
