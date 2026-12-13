@@ -2,7 +2,7 @@ name: Auto Shorts
 
 on:
   schedule:
-    - cron: "0 15 * * *"
+    - cron: "0 1 * * *"
 
   workflow_dispatch:
     inputs:
@@ -57,6 +57,7 @@ jobs:
           VIDEO_WIDTH: "576"
           VIDEO_HEIGHT: "1024"
           VIDEO_DURATION: "8"
+          MIN_DURATION: "4"
           TARGET_SECONDS: "15"
           DO_ENHANCE: "true"
         run: python daily_run.py
@@ -70,6 +71,7 @@ jobs:
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_CHANNEL_ID: ${{ secrets.BUFFER_CHANNEL_ID }}
         run: python social_post.py
 
       - name: Save video artifact
