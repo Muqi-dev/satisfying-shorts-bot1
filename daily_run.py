@@ -230,6 +230,7 @@ def generate_with_space(prompt):
     width = env_number("VIDEO_WIDTH", 576)
     height = env_number("VIDEO_HEIGHT", 1024)
     start_duration = int(env_number("VIDEO_DURATION", 8))
+    min_duration = int(env_number("MIN_DURATION", 4))
     enhance = env_text("DO_ENHANCE", "true").lower() != "false"
 
     duration = start_duration
@@ -239,6 +240,7 @@ def generate_with_space(prompt):
 
     for attempt in range(6):
         print("Koshish", attempt + 1, "- Size:", width, "x", height, "Duration:", duration, "Enhance:", enhance)
+        call_time = datetime.datetime.now(datetime.timezone.utc)
         try:
             client = connect_space()
             result = client.predict(
@@ -254,6 +256,10 @@ def generate_with_space(prompt):
                 do_enhance=enhance,
                 api_name="/run",
             )
+            next_time = call_time + datetime.timedelta(hours=24, minutes=30)
+            pk_time = next_time + datetime.timedelta(hours=5)
+            print("GPU use shuru hone ka waqt (UTC):", call_time.strftime("%H:%M"))
+            print("Is waqt se pehle agli run mat chalayein. Safe waqt (Pakistan):", pk_time.strftime("%H:%M"))
             return result, duration
         except Exception as error:
             last_error = error
@@ -268,9 +274,10 @@ def generate_with_space(prompt):
                     left = int(numbers.group(2))
                     print("Quota:", requested, "second maange gaye, sirf", left, "second bache hain.")
                     new_duration = int(duration * left / max(requested, 1) * 0.85)
-                    if 2 <= new_duration < duration:
+                    if min_duration <= new_duration < duration:
                         duration = new_duration
                         continue
+                    print("Bache hue quota se", min_duration, "second ki clip bhi nahi banti.")
                 if wait_match and not waited:
                     wait = int(wait_match.group(1)) * 3600 + int(wait_match.group(2)) * 60 + int(wait_match.group(3))
                     if wait <= 1500:
@@ -282,8 +289,9 @@ def generate_with_space(prompt):
                     print("Quota reset mein", wait, "second baqi hain, bohat lamba intezar hai.")
                 raise
 
+            print("Error (pehle 400 characters):", message[:400])
             if not fallback_used and duration > 4:
-                print("Duration ki wajah se masla ho sakta hai, 4 second se dobara try.")
+                print("4 second se dobara try ho raha hai.")
                 fallback_used = True
                 duration = 4
                 continue
