@@ -205,12 +205,16 @@ def buffer_channel_id(key, org_id):
         'query { channels(input: { organizationId: "' + org_id + '" }) { id name service } }',
         key,
     )
-    channels = data["channels"]
-    for channel in channels:
-        if channel.get("service") == "tiktok":
-            return channel["id"]
-    names = ", ".join(str(c.get("service")) for c in channels)
-    raise RuntimeError("Buffer mein TikTok channel nahi mila. Connected channels: " + names)
+    tiktok = [c for c in data["channels"] if c.get("service") == "tiktok"]
+    if len(tiktok) == 1:
+        return tiktok[0]["id"]
+    if not tiktok:
+        raise RuntimeError("Buffer mein TikTok channel nahi mila.")
+    names = ", ".join(str(c.get("name")) for c in tiktok)
+    raise RuntimeError(
+        "Buffer mein kai TikTok channel hain (" + names + "). "
+        "BUFFER_CHANNEL_ID secret set karein, warna ghalat account par post ho sakti hai."
+    )
 
 
 def buffer_upload(key, org_id):
