@@ -3,6 +3,7 @@ name: Auto Shorts
 on:
   schedule:
     - cron: "0 1 * * *"
+    - cron: "0 13 * * *"
 
   workflow_dispatch:
     inputs:
@@ -25,7 +26,7 @@ concurrency:
 jobs:
   make-and-upload:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 240
 
     steps:
       - name: Checkout repository
@@ -48,17 +49,16 @@ jobs:
         env:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: "gemini-3.5-flash-lite"
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_PRIVACY: "public"
           VIDEO_WIDTH: "576"
           VIDEO_HEIGHT: "1024"
-          VIDEO_DURATION: "8"
+          VIDEO_DURATION: "4"
           MIN_DURATION: "4"
-          TARGET_SECONDS: "15"
+          MAX_WAIT_MINUTES: "150"
+          LOOP_COUNT: "1"
           DO_ENHANCE: "true"
         run: python daily_run.py
 
