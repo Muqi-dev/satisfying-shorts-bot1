@@ -35,7 +35,11 @@ def read_title():
 
 def check(response, step):
     if response.status_code >= 400:
-        raise RuntimeError(step + " fail hua: HTTP " + str(response.status_code) + " " + response.text[:300])
+        text = response.text[:300]
+        hint = ""
+        if '"code":190' in response.text:
+            hint = " | HINT: Meta token kharab/expire hai, naya FB_PAGE_TOKEN banayein."
+        raise RuntimeError(step + " fail hua: HTTP " + str(response.status_code) + " " + text + hint)
     return response.json()
 
 
@@ -84,12 +88,13 @@ def post_facebook(caption):
                 "upload_phase": "finish",
                 "video_state": "PUBLISHED",
                 "description": caption,
+                "is_ai_generated": True,
             },
             timeout=60,
         ),
         "Facebook finish",
     )
-    print("Facebook Reel submit ho gayi:", finish)
+    print("Facebook Reel submit ho gayi (AI label ke saath):", finish)
 
 
 # ---------------- Instagram ----------------
@@ -107,7 +112,12 @@ def post_instagram(caption):
         requests.post(
             FB_API + "/" + ig_id + "/media",
             headers=auth,
-            json={"media_type": "REELS", "upload_type": "resumable", "caption": caption},
+            json={
+                "media_type": "REELS",
+                "upload_type": "resumable",
+                "caption": caption,
+                "is_ai_generated": True,
+            },
             timeout=60,
         ),
         "Instagram container",
@@ -162,7 +172,7 @@ def post_instagram(caption):
         ),
         "Instagram publish",
     )
-    print("Instagram Reel publish ho gayi:", published)
+    print("Instagram Reel publish ho gayi (AI label ke saath):", published)
 
 
 # ---------------- TikTok (Buffer) ----------------
