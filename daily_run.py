@@ -1,6 +1,5 @@
 import datetime
 import json
-import math
 import os
 import random
 import re
@@ -9,41 +8,62 @@ import subprocess
 import sys
 import time
 
-import requests
-
 SPACE = "Lightricks/LTX-2.5"
 HISTORY_FILE = "prompt_history.json"
 OUT_DIR = "generated"
 
+# (key, title, subject, surface, sound)
 ITEMS = [
-    {"key": "blue_soap", "title": "Blue Soap Cube Cutting", "subject": "a perfect translucent blue soap cube with sharp straight edges and flat glossy faces", "surface": "a clean white surface", "action": "slowly slices one thin slice off the cube, the slice peeling away cleanly", "texture": "Visible light refractions inside the soap, realistic reflections", "sound": "crisp slicing"},
-    {"key": "purple_soap", "title": "Purple Soap Slicing", "subject": "a pastel purple soap cube with sharp straight edges", "surface": "a clean white surface", "action": "slowly slices a thin layer off the top, the shaving curling away", "texture": "Fine surface texture, soft sheen", "sound": "crisp slicing"},
-    {"key": "jelly_soap", "title": "Crystal Clear Jelly Soap Cutting", "subject": "a perfect orange crystal-clear jelly soap cube with sharp straight edges", "surface": "a clean white surface", "action": "slowly cuts the cube cleanly in half, the two halves wobbling slightly", "texture": "Glassy transparent look, realistic reflections", "sound": "soft jelly slicing"},
-    {"key": "green_soap", "title": "Green Soap Block Cutting", "subject": "a glossy emerald green soap block with sharp straight edges", "surface": "a light gray surface", "action": "slowly slices off a thin smooth slice", "texture": "Smooth glossy surface, tiny air bubbles inside", "sound": "crisp slicing"},
-    {"key": "pink_sand", "title": "Pink Kinetic Sand Cutting", "subject": "a pink kinetic sand block with sharp straight edges and flat faces", "surface": "a clean light surface", "action": "slowly presses down and cuts the block in half, the sand crumbling softly along the cut", "texture": "Fine grain texture clearly visible", "sound": "soft sandy cutting"},
-    {"key": "white_sand", "title": "White Kinetic Sand Slicing", "subject": "a clean white kinetic sand block with sharp straight edges", "surface": "a dark surface", "action": "slowly slices through it, tiny grains falling softly", "texture": "Fine grain texture clearly visible", "sound": "crunchy sandy cutting"},
-    {"key": "blue_sand", "title": "Blue Kinetic Sand Cutting", "subject": "a bright blue kinetic sand cube with sharp edges", "surface": "a white surface", "action": "slowly cuts a clean slice, the slice sliding away intact", "texture": "Soft grainy texture", "sound": "soft sandy cutting"},
-    {"key": "green_slime", "title": "Green Slime Block Slicing", "subject": "a thick rectangular block of glossy green slime with straight edges", "surface": "a clean white surface", "action": "slowly slices through it, the slime stretching slightly at the cut", "texture": "Wet shiny texture, realistic reflections", "sound": "squishy slicing"},
-    {"key": "clear_slime", "title": "Clear Slime Cutting", "subject": "a thick block of transparent glossy slime with tiny bubbles", "surface": "a clean white surface", "action": "slowly cuts through the block, the slime stretching into thin strands at the cut", "texture": "Glass-like transparency, realistic reflections", "sound": "squishy stretchy slicing"},
-    {"key": "purple_slime", "title": "Glitter Slime Slicing", "subject": "a thick block of purple glitter slime with straight edges", "surface": "a dark surface", "action": "slowly slices through it, glitter sparkling along the cut", "texture": "Shiny sparkling texture", "sound": "squishy slicing"},
-    {"key": "watermelon", "title": "Watermelon Cutting", "subject": "a thick cube of ripe juicy red watermelon", "surface": "a wooden cutting board", "action": "slowly cuts it in half, juice glistening on the red flesh", "texture": "Wet juicy texture with black seeds visible", "sound": "juicy crisp cutting"},
-    {"key": "kiwi", "title": "Kiwi Slicing", "subject": "a whole ripe green kiwi", "surface": "a wooden cutting board", "action": "slowly slices it in half, revealing the bright green flesh and tiny black seeds", "texture": "Juicy fibrous texture", "sound": "soft juicy cutting"},
-    {"key": "dragon_fruit", "title": "Dragon Fruit Cutting", "subject": "a whole bright pink dragon fruit", "surface": "a white marble surface", "action": "slowly cuts it in half, revealing the white flesh with black seeds", "texture": "Vivid color contrast, juicy texture", "sound": "soft juicy cutting"},
-    {"key": "mango", "title": "Mango Cube Cutting", "subject": "a thick ripe golden mango slab", "surface": "a wooden cutting board", "action": "slowly slices it into neat pieces, juice glistening", "texture": "Smooth juicy golden flesh", "sound": "soft juicy cutting"},
-    {"key": "pineapple", "title": "Pineapple Slicing", "subject": "a thick fresh pineapple slab with golden flesh", "surface": "a wooden cutting board", "action": "slowly slices it into clean pieces, juice dripping", "texture": "Juicy fibrous texture", "sound": "crisp juicy cutting"},
-    {"key": "lemon", "title": "Lemon Cutting", "subject": "a whole bright yellow lemon", "surface": "a white surface", "action": "slowly slices it in half, juice spraying slightly", "texture": "Glistening citrus flesh", "sound": "fresh juicy cutting"},
-    {"key": "apple", "title": "Apple Slicing", "subject": "a crisp red apple", "surface": "a wooden cutting board", "action": "slowly slices through it, revealing the white crisp flesh", "texture": "Crisp fresh texture", "sound": "crunchy crisp cutting"},
-    {"key": "cucumber", "title": "Cucumber Slicing", "subject": "a fresh green cucumber", "surface": "a white surface", "action": "slowly slices off thin even rounds", "texture": "Fresh watery texture", "sound": "crisp crunchy slicing"},
-    {"key": "strawberry", "title": "Strawberry Slicing", "subject": "a large ripe red strawberry", "surface": "a white marble surface", "action": "slowly slices it in half, revealing the juicy red inside", "texture": "Glossy juicy texture", "sound": "soft juicy cutting"},
-    {"key": "chocolate", "title": "Chocolate Block Cutting", "subject": "a thick dark chocolate block with sharp edges", "surface": "a dark surface", "action": "slowly slices off a thin piece, the chocolate shaving curling away", "texture": "Smooth glossy chocolate texture", "sound": "crisp snapping slicing"},
-    {"key": "butter", "title": "Butter Block Slicing", "subject": "a smooth block of pale yellow butter", "surface": "a white surface", "action": "slowly slices through it with a clean smooth cut", "texture": "Smooth creamy texture", "sound": "soft smooth slicing"},
-    {"key": "cheese", "title": "Cheese Block Slicing", "subject": "a golden cheddar cheese block with sharp edges", "surface": "a wooden cutting board", "action": "slowly slices off a thin even slice", "texture": "Smooth firm texture", "sound": "soft crisp slicing"},
-    {"key": "clay", "title": "Soft Clay Cutting", "subject": "a block of soft pastel pink polymer clay", "surface": "a clean white surface", "action": "slowly slices through it, revealing the smooth inside", "texture": "Smooth matte texture", "sound": "soft dense slicing"},
-    {"key": "wax", "title": "Wax Block Cutting", "subject": "a colorful smooth candle wax block", "surface": "a clean white surface", "action": "slowly shaves a thin curl off the top", "texture": "Smooth waxy texture", "sound": "soft waxy shaving"},
-    {"key": "ice", "title": "Clear Ice Block Cutting", "subject": "a perfectly clear ice block with sharp edges", "surface": "a dark surface", "action": "slowly cuts into it, small ice shavings falling", "texture": "Crystal clear with tiny bubbles, wet glistening surface", "sound": "crunchy icy scraping"},
-    {"key": "agar", "title": "Colorful Jelly Cube Cutting", "subject": "a bright rainbow-colored layered jelly cube", "surface": "a clean white plate", "action": "slowly cuts it in half, the layers wobbling", "texture": "Translucent glossy layers", "sound": "soft jelly cutting"},
-    {"key": "bread", "title": "Crispy Bread Cutting", "subject": "a freshly baked golden bread loaf with a crispy crust", "surface": "a wooden cutting board", "action": "slowly slices through the crust, crumbs falling", "texture": "Crispy crust and soft airy inside", "sound": "crunchy crusty slicing"},
-    {"key": "foam", "title": "Colorful Foam Block Cutting", "subject": "a soft pastel blue foam block with sharp edges", "surface": "a white surface", "action": "slowly slices through it with a clean cut", "texture": "Fine soft porous texture", "sound": "soft squeaky slicing"},
+    ("blue_soap", "Blue Soap Cube", "a translucent blue soap cube with sharp straight edges and glossy faces", "a clean white table", "crisp soap slicing"),
+    ("purple_soap", "Purple Soap Bar", "a pastel purple soap bar with sharp straight edges", "a white marble surface", "crisp soap slicing"),
+    ("green_soap", "Green Soap Block", "a glossy emerald green soap block with sharp straight edges", "a light gray table", "crisp soap slicing"),
+    ("pink_soap", "Pink Glitter Soap", "a pink soap cube with tiny glitter inside and sharp edges", "a white table", "crisp soap slicing"),
+    ("pink_sand", "Pink Kinetic Sand", "a pink kinetic sand block with sharp straight edges", "a clean light table", "soft sandy cutting"),
+    ("white_sand", "White Kinetic Sand", "a white kinetic sand block with sharp edges", "a dark slate surface", "crunchy sandy cutting"),
+    ("blue_sand", "Blue Kinetic Sand", "a bright blue kinetic sand cube with sharp edges", "a white table", "soft sandy cutting"),
+    ("green_slime", "Green Slime Block", "a firm thick block of glossy green slime with straight edges that holds its shape", "a clean white table", "squishy slicing"),
+    ("clear_slime", "Clear Slime Block", "a firm thick block of transparent glossy slime with straight edges that holds its shape", "a white table", "squishy stretchy slicing"),
+    ("purple_slime", "Glitter Slime Block", "a firm thick block of purple glitter slime with straight edges that holds its shape", "a dark table", "squishy slicing"),
+    ("orange_jelly", "Orange Jelly Cube", "a firm orange jelly cube with straight edges that holds its shape", "a clean white plate", "soft jelly slicing"),
+    ("rainbow_jelly", "Rainbow Jelly Block", "a firm layered rainbow jelly block with straight edges that holds its shape", "a white plate", "soft jelly slicing"),
+    ("blue_foam", "Hard Foam Block", "a dense hard blue foam block with sharp straight edges", "a white table", "squeaky foam slicing"),
+    ("yellow_foam", "Yellow Foam Cube", "a dense firm yellow foam cube with sharp edges", "a light gray table", "squeaky foam slicing"),
+    ("wax", "Candle Wax Block", "a smooth colorful candle wax block with straight edges", "a clean white table", "soft waxy slicing"),
+    ("clay", "Clay Block", "a firm pastel pink modeling clay block with sharp edges", "a white table", "soft dense slicing"),
+    ("ice", "Clear Ice Block", "a large clear ice block with sharp edges", "a dark slate surface", "crunchy icy cutting"),
+    ("chocolate", "Chocolate Block", "a thick dark chocolate block with sharp edges", "a dark table", "crisp snapping slicing"),
+    ("butter", "Butter Block", "a firm block of pale yellow butter", "a white table", "soft smooth slicing"),
+    ("cheese", "Cheddar Cheese Block", "a golden cheddar cheese block with sharp edges", "a wooden cutting board", "soft crisp slicing"),
+    ("bread", "Crusty Bread", "a freshly baked golden crusty bread loaf", "a wooden cutting board", "crunchy crusty slicing"),
+    ("watermelon", "Watermelon", "a large ripe green watermelon", "a wooden cutting board", "juicy crisp cutting"),
+    ("kiwi", "Kiwi", "a whole ripe kiwi", "a wooden cutting board", "soft juicy cutting"),
+    ("dragon_fruit", "Dragon Fruit", "a whole bright pink dragon fruit", "a white marble surface", "soft juicy cutting"),
+    ("mango", "Mango", "a ripe golden mango", "a wooden cutting board", "soft juicy cutting"),
+    ("pineapple", "Pineapple", "a whole fresh pineapple", "a wooden cutting board", "crisp juicy cutting"),
+    ("lemon", "Lemon", "a bright yellow lemon", "a white table", "fresh juicy cutting"),
+    ("apple", "Red Apple", "a crisp red apple", "a wooden cutting board", "crunchy crisp cutting"),
+    ("cucumber", "Cucumber", "a fresh green cucumber", "a white table", "crisp crunchy slicing"),
+    ("strawberry", "Strawberry", "a large ripe red strawberry", "a white marble surface", "soft juicy cutting"),
+    ("orange", "Orange", "a ripe orange", "a wooden cutting board", "fresh juicy cutting"),
+    ("coconut", "Coconut", "a whole brown hairy coconut", "a wooden cutting board", "hard cracking cutting"),
+    ("pumpkin", "Pumpkin", "a small orange pumpkin", "a wooden cutting board", "dense crunchy cutting"),
+    ("pomegranate", "Pomegranate", "a ripe red pomegranate", "a white table", "juicy crisp cutting"),
+    ("cabbage", "Red Cabbage", "a whole red cabbage", "a wooden cutting board", "crisp crunchy cutting"),
+    ("tomato", "Tomato", "a ripe red tomato", "a white table", "soft juicy cutting"),
+    ("avocado", "Avocado", "a ripe green avocado", "a wooden cutting board", "soft smooth cutting"),
+    ("onion", "Red Onion", "a whole red onion", "a wooden cutting board", "crisp crunchy cutting"),
+]
+
+ACTIONS = [
+    "slices cleanly all the way through it, cutting it in half",
+    "slices one thick clean slice off the side of it",
+    "slices it cleanly into two separate pieces",
+]
+
+ANGLES = [
+    "shot from the front at table height",
+    "shot from a slightly high three-quarter angle",
+    "shot from the front at a slight low angle",
 ]
 
 
@@ -85,122 +105,26 @@ def save_history(history):
 
 def pick_item(history):
     recent = [entry.get("material") for entry in history[-8:]]
-    choices = [item for item in ITEMS if item["key"] not in recent]
+    choices = [item for item in ITEMS if item[0] not in recent]
     if not choices:
         choices = ITEMS
     return random.choice(choices)
 
 
-def build_prompt(item):
+def build_prompt(item, action, angle):
     return (
-        "Extreme macro close-up, the camera is very close and "
-        + item["subject"]
-        + " fills most of the frame, resting on "
-        + item["surface"]
-        + ". A sharp steel knife "
-        + item["action"]
-        + ". "
-        + item["texture"]
-        + ", fixed locked camera, soft studio lighting, photorealistic footage, natural synchronized "
-        + item["sound"]
-        + " sound, no music, no talking, vertical 9:16."
+        "Medium wide shot, fixed camera on a tripod, " + angle + ", the whole scene clearly visible. "
+        + item[2] + " sits in the center of the frame on " + item[3] + ", taking up about half of the frame. "
+        + "A human hand holds a sharp steel chef knife, and the whole knife blade stays clearly visible in the frame. "
+        + "Within the first three seconds the blade touches the object and " + action
+        + " in one smooth continuous motion, so the knife is clearly seen cutting into the object and the cut pieces are visible. "
+        + "Bright even studio lighting, photorealistic footage, natural synchronized " + item[4]
+        + " sound exactly as the blade cuts, no music, no talking, vertical 9:16."
     )
 
 
 def build_title(item):
-    return ("Satisfying " + item["title"] + " ASMR")[:90]
-
-
-def parse_json_text(text):
-    text = text.strip()
-    text = re.sub(r"^```(?:json)?", "", text).strip()
-    text = re.sub(r"```$", "", text).strip()
-    start = text.find("{")
-    end = text.rfind("}")
-    if start == -1 or end == -1:
-        raise ValueError("Jawab mein JSON nahi mila.")
-    return json.loads(text[start:end + 1])
-
-
-def ask_gemini(item, recent_titles):
-    key = env_text("GEMINI_API_KEY")
-    if not key:
-        print("GEMINI_API_KEY nahi mili, built-in prompt use hoga.")
-        return None
-
-    models = [env_text("GEMINI_MODEL", "gemini-3.5-flash-lite"), "gemini-flash-latest"]
-    unique_models = []
-    for model_name in models:
-        if model_name not in unique_models:
-            unique_models.append(model_name)
-
-    avoid = "; ".join(recent_titles) if recent_titles else "none"
-
-    instruction = (
-        "You write prompts for an AI text-to-video model that also generates synchronized audio. "
-        "Write ONE new prompt for a realistic ASMR satisfying cutting video. "
-        "Today's object: " + item["subject"] + ". "
-        "Suggested cut: a sharp knife " + item["action"] + ". "
-        "Rules: start with 'Extreme macro close-up, the camera is very close and'. "
-        "The object must be clearly visible and fill most of the frame. "
-        "ONE slow clean cut with a sharp knife only. "
-        "Mention fixed locked camera, studio lighting, photorealistic footage, "
-        "a natural synchronized sound of the cut, no music, no talking, and end with 'vertical 9:16'. "
-        "Vary the surface, background color and lighting from other days. "
-        "Recent titles to avoid repeating: " + avoid + ". "
-        "Reply ONLY with JSON in this format: "
-        '{"title": "catchy English YouTube title under 60 characters that names the object, no hashtags", "prompt": "the full prompt"}'
-    )
-
-    last_error = "koi jawab nahi mila"
-
-    for model in unique_models:
-        url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
-
-        for attempt in range(3):
-            try:
-                response = requests.post(
-                    url,
-                    headers={"x-goog-api-key": key, "Content-Type": "application/json"},
-                    json={
-                        "contents": [{"parts": [{"text": instruction}]}],
-                        "generationConfig": {
-                            "temperature": 1.0,
-                            "responseMimeType": "application/json",
-                        },
-                    },
-                    timeout=60,
-                )
-            except Exception as error:
-                last_error = model + ": " + str(error)
-                time.sleep(15)
-                continue
-
-            if response.status_code in (429, 500, 503, 504):
-                last_error = model + " HTTP " + str(response.status_code)
-                print(last_error, "- intezar kar ke dobara try hoga.")
-                time.sleep(20 * (attempt + 1))
-                continue
-
-            if response.status_code != 200:
-                last_error = model + " HTTP " + str(response.status_code) + ": " + response.text[:200]
-                break
-
-            try:
-                body = response.json()
-                parts = body["candidates"][0]["content"]["parts"]
-                text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
-                data = parse_json_text(text)
-                title = str(data.get("title", "")).strip()[:90]
-                prompt = str(data.get("prompt", "")).strip()
-                if len(prompt) >= 80 and title:
-                    return title, prompt
-                last_error = model + ": title ya prompt theek nahi tha"
-            except Exception as error:
-                last_error = model + ": jawab samajh nahi aya (" + str(error) + ")"
-            break
-
-    raise ValueError(last_error)
+    return ("Satisfying " + item[1] + " Cutting ASMR")[:90]
 
 
 def make_test_video(path):
@@ -229,8 +153,9 @@ def connect_space():
 def generate_with_space(prompt):
     width = env_number("VIDEO_WIDTH", 576)
     height = env_number("VIDEO_HEIGHT", 1024)
-    start_duration = int(env_number("VIDEO_DURATION", 8))
+    start_duration = int(env_number("VIDEO_DURATION", 4))
     min_duration = int(env_number("MIN_DURATION", 4))
+    max_wait = int(env_number("MAX_WAIT_MINUTES", 150)) * 60
     enhance = env_text("DO_ENHANCE", "true").lower() != "false"
 
     duration = start_duration
@@ -256,10 +181,7 @@ def generate_with_space(prompt):
                 do_enhance=enhance,
                 api_name="/run",
             )
-            next_time = call_time + datetime.timedelta(hours=24, minutes=30)
-            pk_time = next_time + datetime.timedelta(hours=5)
-            print("GPU use shuru hone ka waqt (UTC):", call_time.strftime("%H:%M"))
-            print("Is waqt se pehle agli run mat chalayein. Safe waqt (Pakistan):", pk_time.strftime("%H:%M"))
+            print("GPU use shuru hone ka waqt (UTC):", call_time.strftime("%Y-%m-%d %H:%M"))
             return result, duration
         except Exception as error:
             last_error = error
@@ -270,23 +192,26 @@ def generate_with_space(prompt):
 
             if "quota" in lowered:
                 if numbers:
+                    print("Quota:", numbers.group(1), "second maange gaye, sirf", numbers.group(2), "second bache hain.")
+
+                if wait_match and not waited:
+                    wait = int(wait_match.group(1)) * 3600 + int(wait_match.group(2)) * 60 + int(wait_match.group(3))
+                    if wait <= max_wait:
+                        print("Quota reset mein", wait, "second baqi hain. Intezar kar ke dobara try hoga.")
+                        waited = True
+                        time.sleep(wait + 60)
+                        duration = start_duration
+                        continue
+                    print("Quota reset mein", wait, "second baqi hain, bohat lamba intezar hai.")
+
+                if numbers:
                     requested = int(numbers.group(1))
                     left = int(numbers.group(2))
-                    print("Quota:", requested, "second maange gaye, sirf", left, "second bache hain.")
                     new_duration = int(duration * left / max(requested, 1) * 0.85)
                     if min_duration <= new_duration < duration:
                         duration = new_duration
                         continue
-                    print("Bache hue quota se", min_duration, "second ki clip bhi nahi banti.")
-                if wait_match and not waited:
-                    wait = int(wait_match.group(1)) * 3600 + int(wait_match.group(2)) * 60 + int(wait_match.group(3))
-                    if wait <= 1500:
-                        print("Quota reset mein", wait, "second baqi hain. Intezar kar ke dobara try hoga.")
-                        waited = True
-                        time.sleep(wait + 30)
-                        duration = start_duration
-                        continue
-                    print("Quota reset mein", wait, "second baqi hain, bohat lamba intezar hai.")
+                    print("Bache hue quota se", min_duration, "second ki clip nahi banti.")
                 raise
 
             print("Error (pehle 400 characters):", message[:400])
@@ -344,13 +269,6 @@ def upload_to_youtube(path, title, description, privacy):
         print("YouTube secrets nahi mile, upload skip ho gaya.")
         return None
 
-    if not client_id.endswith(".apps.googleusercontent.com"):
-        print("WARNING: YT_CLIENT_ID ke end mein .apps.googleusercontent.com nahi hai. Shayad galat value paste hui hai.")
-    if not client_secret.startswith("GOCSPX-"):
-        print("WARNING: YT_CLIENT_SECRET aam taur par GOCSPX- se shuru hota hai. Shayad shuru ke letters reh gaye hain.")
-    if not refresh_token.startswith("1//"):
-        print("WARNING: YT_REFRESH_TOKEN aam taur par 1// se shuru hota hai. Shayad galat value paste hui hai.")
-
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
@@ -392,7 +310,7 @@ def upload_to_youtube(path, title, description, privacy):
             raise
         print("AI-flag ke saath upload fail hua, bina flag ke dobara try:", error)
         response = do_upload(False)
-        print("Note: YouTube Studio mein jaa kar 'altered content' (AI) wala option khud on karein.")
+        print("Note: YouTube Studio mein 'altered content' (AI) wala option khud on karein.")
 
     return response.get("id")
 
@@ -400,29 +318,19 @@ def upload_to_youtube(path, title, description, privacy):
 def main():
     dry_run = env_true("DRY_RUN")
     privacy = "private" if dry_run else env_text("YT_PRIVACY", "private")
+    loops = int(env_number("LOOP_COUNT", 1))
 
     os.makedirs(OUT_DIR, exist_ok=True)
 
     history = load_history()
-    recent_titles = [entry.get("title", "") for entry in history[-10:]]
-
     item = pick_item(history)
-    print("Aaj ka material:", item["key"])
+    action = random.choice(ACTIONS)
+    angle = random.choice(ANGLES)
 
-    chosen = None
-    try:
-        chosen = ask_gemini(item, recent_titles)
-    except Exception as error:
-        print("Gemini se prompt nahi bana, built-in prompt use hoga. Wajah:", error)
+    title = build_title(item)
+    prompt = build_prompt(item, action, angle)
 
-    if chosen:
-        title, prompt = chosen
-        print("Prompt Gemini ne banaya.")
-    else:
-        title = build_title(item)
-        prompt = build_prompt(item)
-        print("Built-in prompt use ho raha hai.")
-
+    print("Aaj ka material:", item[0])
     print("Title:", title)
     print("Prompt:", prompt)
 
@@ -450,21 +358,13 @@ def main():
         except Exception:
             pass
 
-    clip_length = video_length(raw_path)
-    forced_loops = env_text("LOOP_COUNT")
-    if forced_loops:
-        loops = int(float(forced_loops))
-    else:
-        target = env_number("TARGET_SECONDS", 15)
-        loops = max(1, int(round(target / clip_length))) if clip_length > 0 else 1
-    print("Clip ki lambai:", clip_length, "second. Loops:", loops)
-
+    print("Clip ki lambai:", video_length(raw_path), "second. Loops:", loops)
     process_video(raw_path, final_path, loops)
 
     with open(os.path.join(OUT_DIR, "info.txt"), "w", encoding="utf-8") as f:
         f.write(
             "TITLE:\n" + title
-            + "\n\nMATERIAL:\n" + item["key"]
+            + "\n\nMATERIAL:\n" + item[0]
             + "\n\nDURATION MANGI GAYI: " + str(used_duration)
             + "\n\nMERA PROMPT:\n" + prompt
             + "\n\nMODEL KO GAYA HUA PROMPT:\n" + sent_prompt + "\n"
@@ -474,7 +374,7 @@ def main():
         history.append(
             {
                 "date": datetime.date.today().isoformat(),
-                "material": item["key"],
+                "material": item[0],
                 "title": title,
                 "prompt": prompt,
             }
