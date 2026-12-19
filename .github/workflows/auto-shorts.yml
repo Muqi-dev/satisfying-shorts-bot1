@@ -27,6 +27,8 @@ jobs:
   make-and-upload:
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    env:
+      PYTHONUNBUFFERED: "1"
 
     steps:
       - name: Checkout repository
@@ -46,6 +48,7 @@ jobs:
         run: pip install gradio_client requests google-api-python-client google-auth
 
       - name: Run daily pipeline
+        shell: bash
         env:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
@@ -60,11 +63,14 @@ jobs:
           MAX_WAIT_MINUTES: "150"
           LOOP_COUNT: "1"
           DO_ENHANCE: "true"
-        run: python daily_run.py
+        run: |
+          mkdir -p generated
+          python daily_run.py 2>&1 | tee generated/pipeline_log.txt
 
       - name: Post to Facebook, Instagram and TikTok
         if: ${{ always() && (github.event_name == 'schedule' || inputs.dry_run == false || inputs.test_buffer == true) }}
         continue-on-error: true
+        shell: bash
         env:
           SOCIAL_TEST_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
@@ -72,7 +78,17 @@ jobs:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           BUFFER_CHANNEL_ID: ${{ secrets.BUFFER_CHANNEL_ID }}
-        run: python social_post.py
+        run: |
+          mkdir -p generated
+          python social_post.py 2>&1 | tee generated/social_log.txt
+
+      - name: Send Telegram report
+        if: always()
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python telegram_report.py
 
       - name: Save video artifact
         if: always()
