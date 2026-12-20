@@ -39,11 +39,71 @@ def check(response, step):
         hint = ""
         if '"code":190' in response.text:
             hint = " | HINT: Meta token kharab/expire hai, naya FB_PAGE_TOKEN banayein."
+        if '"code":200' in response.text:
+            hint = (
+                " | HINT: Token ko is Facebook Page par video post karne ki permission nahi hai. "
+                "Meta Business Settings mein System User ko yehi Page assign karein (Create content permission), "
+                "token pages_manage_posts + pages_read_engagement + pages_show_list ke saath dobara banayein, "
+                "aur naya token GitHub secret FB_PAGE_TOKEN mein daalein (chat mein na bhejein). "
+                "FB_PAGE_ID bhi yehi Page ki numeric ID honi chahiye."
+            )
         raise RuntimeError(step + " fail hua: HTTP " + str(response.status_code) + " " + text + hint)
     return response.json()
 
 
 # ---------------- Facebook ----------------
+
+def resolve_page_token(page_id, token):
+    # Facebook video_reels ko Page access token chahiye hota hai. Instagram
+    # user/system token se bhi chal jata hai, is liye IG theek aur FB par
+    # (#200) permission error aa sakta hai. Yahan asal token se isi Page ka
+    # Page token nikaal kar sirf Facebook ke liye use karte hain.
+    try:
+        me = requests.get(
+            FB_API + "/me",
+            params={"fields": "id,name", "access_token": token},
+            timeout=60,
+        )
+        if me.status_code < 400 and str(me.json().get("id")) == str(page_id):
+            print("Facebook token pehle se isi Page ka Page token hai.")
+            return token
+    except Exception:
+        pass
+
+    try:
+        page = requests.get(
+            FB_API + "/" + page_id,
+            params={"fields": "id,name,access_token", "access_token": token},
+            timeout=60,
+        )
+        if page.status_code < 400 and page.json().get("access_token"):
+            print("Facebook Page token mil gaya, wahi use ho raha hai.")
+            return page.json()["access_token"]
+    except Exception:
+        pass
+
+    try:
+        accounts = requests.get(
+            FB_API + "/me/accounts",
+            params={"fields": "id,name,access_token", "limit": 100, "access_token": token},
+            timeout=60,
+        )
+        if accounts.status_code < 400:
+            for page in accounts.json().get("data", []):
+                if str(page.get("id")) == str(page_id) and page.get("access_token"):
+                    print("Facebook Page token /me/accounts se mil gaya, wahi use ho raha hai.")
+                    return page["access_token"]
+    except Exception:
+        pass
+
+    print(
+        "WARNING: Is token se Facebook Page token nahi mila, asal token se try ho raha hai. "
+        "Agar (#200) permission error aaye to System User ko yehi Page assign karke "
+        "pages_manage_posts + pages_read_engagement + pages_show_list wala token dobara banayein "
+        "aur GitHub secret FB_PAGE_TOKEN update karein."
+    )
+    return token
+
 
 def post_facebook(caption):
     page_id = env_text("FB_PAGE_ID")
@@ -51,6 +111,7 @@ def post_facebook(caption):
     if not page_id or not token:
         print("Facebook secrets nahi mile, skip.")
         return
+    token = resolve_page_token(page_id, token)
 
     start = check(
         requests.post(

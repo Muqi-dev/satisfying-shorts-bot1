@@ -55,9 +55,9 @@ ITEMS = [
 ]
 
 ACTIONS = [
-    "slices cleanly all the way through it, cutting it in half",
-    "slices one thick clean slice off the side of it",
-    "slices it cleanly into two separate pieces",
+    "slices cleanly all the way through it, cutting it into two halves that fall apart from each other",
+    "slices one thick clean slice off the side of it, and that slice tips over and falls flat beside the main piece",
+    "slices it cleanly into two pieces, and the two pieces move apart from each other",
 ]
 
 ANGLES = [
@@ -116,10 +116,13 @@ def build_prompt(item, action, angle):
         "Medium wide shot, fixed camera on a tripod, " + angle + ", the whole scene clearly visible. "
         + item[2] + " sits in the center of the frame on " + item[3] + ", taking up about half of the frame. "
         + "A human hand holds a sharp steel chef knife, and the whole knife blade stays clearly visible in the frame. "
-        + "Within the first three seconds the blade touches the object and " + action
-        + " in one smooth continuous motion, so the knife is clearly seen cutting into the object and the cut pieces are visible. "
+        + "The video shows exactly ONE cut and nothing else happens. "
+        + "The knife starts above the untouched object and immediately " + action
+        + " in one single smooth downward motion, with no sawing back and forth, no lifting the knife to cut again, and no second cut anywhere in the video. "
+        + "As soon as the blade passes all the way through, the cut pieces physically separate with a clear visible gap between them, and the freshly cut inside faces are clearly visible. "
+        + "The knife then lifts away and stops moving, and the video ends holding on the fully separated pieces, which stay apart and do not join back together. "
         + "Bright even studio lighting, photorealistic footage, natural synchronized " + item[4]
-        + " sound exactly as the blade cuts, no music, no talking, vertical 9:16."
+        + " sound only during the single cut and then quiet, no music, no talking, vertical 9:16."
     )
 
 
