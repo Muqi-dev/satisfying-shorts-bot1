@@ -156,6 +156,7 @@ def post_facebook(caption):
         "Facebook finish",
     )
     print("Facebook Reel submit ho gayi (AI label ke saath):", finish)
+    return finish
 
 
 # ---------------- Instagram ----------------
@@ -234,6 +235,7 @@ def post_instagram(caption):
         "Instagram publish",
     )
     print("Instagram Reel publish ho gayi (AI label ke saath):", published)
+    return published
 
 
 # ---------------- TikTok (Buffer) ----------------
@@ -370,11 +372,13 @@ def post_tiktok(caption, as_draft):
     try:
         post = buffer_create_post(key, channel_id, asset_id, caption, "automatic", as_draft)
         print("TikTok post Buffer mein ban gayi (automatic):", post)
+        return post
     except RuntimeError as first_error:
         print("Automatic post nahi bani:", first_error)
         print("Notification mode try ho raha hai (Buffer mobile app par reminder aayega).")
         post = buffer_create_post(key, channel_id, asset_id, caption, "notification", as_draft)
         print("TikTok post Buffer mein ban gayi (notification):", post)
+        return post
 
 
 # ---------------- Main ----------------
@@ -399,15 +403,56 @@ def main():
             ("TikTok", lambda: post_tiktok(tiktok_caption, False)),
         ]
 
-    failed = False
-    for name, func in jobs:
+    # Per-platform ledger prompt_history.json ki aakhri entry mein likha jata
+    # hai; workflow us file ko social step ke baad commit karta hai, is liye
+    # har platform ka asal status/ID hamesha record mein rehta hai.
+    def record(name, status, detail):
         try:
-            func()
+            with open("prompt_history.json", "r", encoding="utf-8") as f:
+                history = json.load(f)
+            if isinstance(history, list) and history:
+                history[-1].setdefault("platforms", {})[name.lower()] = status + ": " + str(detail)[:200]
+                with open("prompt_history.json", "w", encoding="utf-8") as f:
+                    json.dump(history[-60:], f, indent=2, ensure_ascii=False)
         except Exception as error:
-            failed = True
-            print(name, "par posting fail hui:", error)
+            print("Ledger likhne mein masla (posting par asar nahi):", error)
 
-    if failed:
+    def attempt(name, func):
+        try:
+            result = func()
+            if result is None:
+                print(name, "skip hua (secrets nahi mile).")
+                record(name, "skipped", "secrets nahi mile")
+                return True
+            record(name, "OK", result)
+            return True
+        except Exception as error:
+            print(name, "par posting fail hui:", error)
+            record(name, "FAILED", error)
+            # Permission/token wali ghalti retry se theek nahi hoti,
+            # lekin fail phir bhi fail hai, report mein nazar aayegi.
+            if '"code":200' in str(error) or '"code":190' in str(error):
+                return "permanent"
+            return False
+
+    retry_jobs = []
+    still_failed = []
+    for name, func in jobs:
+        result = attempt(name, func)
+        if result == "permanent":
+            still_failed.append(name)
+        elif not result:
+            retry_jobs.append((name, func))
+
+    # Sirf fail hone wala platform ek dafa dobara; jo post ho gaya wo repeat nahi hoga.
+    for name, func in retry_jobs:
+        print(name, "dobara try ho raha hai (sirf yehi platform)...")
+        time.sleep(20)
+        if attempt(name, func) is not True:
+            still_failed.append(name)
+
+    if still_failed:
+        print("Aakhir mein fail platforms:", ", ".join(still_failed))
         sys.exit(1)
 
 

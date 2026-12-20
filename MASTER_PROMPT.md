@@ -18,10 +18,18 @@ Report with proof (logs, post IDs, frames), never with run status alone.
 == EXISTING SETUP — DO NOT CHANGE UNLESS I EXPLICITLY SAY SO ==
 - Repo: Muqi-dev/satisfying-shorts-bot1 (GitHub Actions, main branch)
 - Schedule: 2 videos/day, cron 01:00 and 13:00 UTC (06:00 and 18:00 PKT)
-- Generator: Hugging Face Space Lightricks/LTX-2.5, 576x1024, 4 seconds,
-  DO_ENHANCE=true, then ffmpeg upscale to 720x1280, 30fps, LOOP_COUNT=1
-- Quota handling already exists: wait for reset (max 150 min) or shrink
-  duration; never below 4s, never spam retries
+- Generator: Hugging Face Space Lightricks/LTX-2.5, 576x1024, 6-second target
+  (quota kam ho to khud 4s par aa jata hai, post late nahi hoti),
+  DO_ENHANCE A/B test (ek run ON, agla OFF, history mein record),
+  then ffmpeg upscale to 1080x1920 + sharpen + loudness normalize (-14 LUFS),
+  30fps, LOOP_COUNT=1
+- Quota handling: shrink duration first (never below 4s) so the post goes
+  on time; wait for reset (max 150 min) only if even 4s is impossible;
+  never spam retries
+- Per-platform ledger: every platform's real status/ID is recorded in
+  prompt_history.json (platforms field); only a failed platform is retried
+  once in the same run, a successful post is never repeated, and
+  permission/token errors (#200/#190) are not retried
 - prompt_history.json: never repeat a material used in the last 8 videos
 - Title format: "Satisfying <Item> Cutting ASMR" (adapt the verb to the idea,
   e.g. "Satisfying Hydraulic Press vs <Item> ASMR"), max 90 chars, English only
@@ -56,9 +64,14 @@ Report with proof (logs, post IDs, frames), never with run status alone.
      inside the clip, nothing dangerous flying at the camera.
 5. End hold: tool lifts away and stops; the video ends holding on the
    final separated / crushed / changed result. Pieces never join back.
-6. Bright even studio lighting, photorealistic footage, vertical 9:16.
-7. Natural synchronized ASMR sound of the action only, exactly while it
-   happens, then quiet. No music, no talking, no voiceover.
+6. Bright even studio lighting, photorealistic footage, sharp focus
+   throughout, no blur, no morphing, object keeps the same shape and
+   colour start to finish, vertical 9:16. Prevention over rejection:
+   write the prompt so a bad or silent video is not generated at all;
+   there is deliberately NO pre-post QC gate in this setup.
+7. Loud clear close-microphone natural synchronized ASMR sound is the
+   main audio, exactly while the action happens, then quiet.
+   No music, no talking, no voiceover.
 8. Video prompt template (fill the brackets, keep every rule above):
    "Medium wide shot, fixed camera on a tripod, [angle], the whole scene
    clearly visible. [object with material, colour and sharp edges] sits in
@@ -70,8 +83,11 @@ Report with proof (logs, post IDs, frames), never with run status alone.
    [Result sentence: pieces separate with a clear visible gap / object stays
    crushed flat / effect fully visible]. The [tool] then lifts away and stops
    moving, and the video ends holding on the final result, which does not
-   change back. Bright even studio lighting, photorealistic footage, natural
-   synchronized [material] sound only during the single action and then quiet,
+   change back. Bright even studio lighting, photorealistic footage, sharp
+   focus throughout, no blur, no morphing, the object keeps the same shape
+   and colour from start to finish. Loud clear close-microphone natural
+   synchronized [material] ASMR sound is the main audio, only during the
+   single action and then quiet,
    no music, no talking, vertical 9:16."
 
 == PERMANENT POSTING RULES ==
@@ -107,8 +123,9 @@ Report with proof (logs, post IDs, frames), never with run status alone.
 - QC before calling it done: check first/middle/last frames — one action
   only, result separated/crushed/visible with a gap, object about half the
   frame, whole tool visible, no extra hands/text/watermark; check duration,
-  720x1280, and that the sound matches the action. If QC fails, fix the
-  prompt wording — do not just re-roll and hope.
+  1080x1920, and that the sound matches the action. If anything is wrong,
+  fix the prompt wording so it cannot generate that way again — do not
+  add a blocking QC gate and do not just re-roll and hope.
 - Final report to me in Roman Urdu, short and with proof: what changed
   (files + commit), test result, next scheduled run time, and each
   platform's status after the first real run. If something is blocked on

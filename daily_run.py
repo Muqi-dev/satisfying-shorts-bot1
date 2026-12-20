@@ -121,8 +121,10 @@ def build_prompt(item, action, angle):
         + " in one single smooth downward motion, with no sawing back and forth, no lifting the knife to cut again, and no second cut anywhere in the video. "
         + "As soon as the blade passes all the way through, the cut pieces physically separate with a clear visible gap between them, and the freshly cut inside faces are clearly visible. "
         + "The knife then lifts away and stops moving, and the video ends holding on the fully separated pieces, which stay apart and do not join back together. "
-        + "Bright even studio lighting, photorealistic footage, natural synchronized " + item[4]
-        + " sound only during the single cut and then quiet, no music, no talking, vertical 9:16."
+        + "Bright even studio lighting, photorealistic footage, sharp focus throughout, no blur, no morphing, "
+        + "the object keeps the same shape and colour from start to finish. "
+        + "Loud clear close-microphone natural synchronized " + item[4]
+        + " ASMR sound is the main audio, only during the single cut and then quiet, no music, no talking, vertical 9:16."
     )
 
 
@@ -153,13 +155,14 @@ def connect_space():
         return Client(SPACE, hf_token=token)
 
 
-def generate_with_space(prompt):
+def generate_with_space(prompt, enhance):
     width = env_number("VIDEO_WIDTH", 576)
     height = env_number("VIDEO_HEIGHT", 1024)
-    start_duration = int(env_number("VIDEO_DURATION", 4))
+    # 6 second target: cut + separation + end hold ko poora waqt mile.
+    # Workflow abhi 4 bhejta hai, is liye jo bara ho wahi target hai.
+    start_duration = max(6, int(env_number("VIDEO_DURATION", 6)))
     min_duration = int(env_number("MIN_DURATION", 4))
     max_wait = int(env_number("MAX_WAIT_MINUTES", 150)) * 60
-    enhance = env_text("DO_ENHANCE", "true").lower() != "false"
 
     duration = start_duration
     waited = False
@@ -196,6 +199,16 @@ def generate_with_space(prompt):
             if "quota" in lowered:
                 if numbers:
                     print("Quota:", numbers.group(1), "second maange gaye, sirf", numbers.group(2), "second bache hain.")
+                    # Pehle chhoti clip bana lo taake post time par jaye;
+                    # ghanton intezar sirf tab jab 4 second bhi na bane.
+                    requested = int(numbers.group(1))
+                    left = int(numbers.group(2))
+                    new_duration = int(duration * left / max(requested, 1) * 0.85)
+                    if min_duration <= new_duration < duration:
+                        print("Quota kam hai, duration", duration, "se", new_duration, "second kar ke abhi bana rahe hain.")
+                        duration = new_duration
+                        continue
+                    print("Bache hue quota se", min_duration, "second ki clip nahi banti.")
 
                 if wait_match and not waited:
                     wait = int(wait_match.group(1)) * 3600 + int(wait_match.group(2)) * 60 + int(wait_match.group(3))
@@ -206,15 +219,6 @@ def generate_with_space(prompt):
                         duration = start_duration
                         continue
                     print("Quota reset mein", wait, "second baqi hain, bohat lamba intezar hai.")
-
-                if numbers:
-                    requested = int(numbers.group(1))
-                    left = int(numbers.group(2))
-                    new_duration = int(duration * left / max(requested, 1) * 0.85)
-                    if min_duration <= new_duration < duration:
-                        duration = new_duration
-                        continue
-                    print("Bache hue quota se", min_duration, "second ki clip nahi banti.")
                 raise
 
             print("Error (pehle 400 characters):", message[:400])
@@ -247,20 +251,26 @@ def video_length(path):
 
 def process_video(source, target, loops):
     loops = max(1, int(loops))
-    subprocess.run(
-        [
-            "ffmpeg", "-y",
-            "-stream_loop", str(loops - 1),
-            "-i", source,
-            "-vf", "scale=720:1280:flags=lanczos,fps=30",
-            "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-            "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-b:a", "160k",
-            "-movflags", "+faststart",
-            target,
-        ],
-        check=True,
+    # Audio stream hai to loudness normalize karo (har video ki awaz barabar);
+    # ye processing hai, koi QC gate nahi, video rukti nahi.
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "a",
+         "-show_entries", "stream=index", "-of", "csv=p=0", source],
+        capture_output=True, text=True,
     )
+    has_audio = bool(probe.stdout.strip())
+    command = [
+        "ffmpeg", "-y",
+        "-stream_loop", str(loops - 1),
+        "-i", source,
+        "-vf", "scale=1080:1920:flags=lanczos,unsharp=5:5:0.8:5:5:0.0,fps=30",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+        "-pix_fmt", "yuv420p",
+    ]
+    if has_audio:
+        command += ["-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "160k"]
+    command += ["-movflags", "+faststart", target]
+    subprocess.run(command, check=True)
 
 
 def upload_to_youtube(path, title, description, privacy):
@@ -326,6 +336,10 @@ def main():
     os.makedirs(OUT_DIR, exist_ok=True)
 
     history = load_history()
+    # DO_ENHANCE A/B test: ek run ON, agla OFF, taake pata chale enhancer
+    # locked one-cut prompt ko behtar karta hai ya bigaarta hai.
+    enhance = len(history) % 2 == 0
+    print("Enhance A/B is run mein:", "ON" if enhance else "OFF")
     item = pick_item(history)
     action = random.choice(ACTIONS)
     angle = random.choice(ANGLES)
@@ -347,7 +361,7 @@ def main():
         make_test_video(raw_path)
         title = "TEST - delete me"
     else:
-        result, used_duration = generate_with_space(prompt)
+        result, used_duration = generate_with_space(prompt, enhance)
         print("Result:", result)
         video = result[0]
         if isinstance(video, dict):
@@ -369,6 +383,7 @@ def main():
             "TITLE:\n" + title
             + "\n\nMATERIAL:\n" + item[0]
             + "\n\nDURATION MANGI GAYI: " + str(used_duration)
+            + "\n\nENHANCE: " + ("ON" if enhance else "OFF")
             + "\n\nMERA PROMPT:\n" + prompt
             + "\n\nMODEL KO GAYA HUA PROMPT:\n" + sent_prompt + "\n"
         )
@@ -380,6 +395,9 @@ def main():
                 "material": item[0],
                 "title": title,
                 "prompt": prompt,
+                "enhance": enhance,
+                "duration": used_duration,
+                "platforms": {},
             }
         )
         save_history(history)
@@ -390,8 +408,14 @@ def main():
         video_id = upload_to_youtube(final_path, title, description, privacy)
         if video_id:
             print("YouTube upload ho gayi. Video ID:", video_id, "Privacy:", privacy)
+        if not dry_run and history:
+            history[-1].setdefault("platforms", {})["youtube"] = video_id or "skipped"
+            save_history(history)
     except Exception as error:
         print("YouTube upload fail hui:", error)
+        if not dry_run and history:
+            history[-1].setdefault("platforms", {})["youtube"] = "FAILED: " + str(error)[:200]
+            save_history(history)
         print("Video artifact mein save hai, wahan se download kar sakte hain.")
         sys.exit(1)
 
