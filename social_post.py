@@ -390,8 +390,28 @@ def main():
 
     test_mode = env_true("SOCIAL_TEST_MODE")
     title = read_title()
-    meta_caption = title + "\n\n#satisfying #asmr #oddlysatisfying #reels\n\nAI-generated video."
-    tiktok_caption = title + "\n\n#satisfying #asmr #oddlysatisfying #fyp\n\nAI-generated video."
+    hooks = [
+        "Wait for the cut",
+        "So satisfying to watch",
+        "Perfect clean slice",
+        "Oddly satisfying ASMR",
+    ]
+    hook = hooks[datetime.date.today().toordinal() % len(hooks)]
+    clean_title = title.replace(" #shorts", "")
+    meta_caption = (
+        hook + " | " + clean_title
+        + "\n\nWhich one should we cut next?"
+        + "\n\n#satisfying #asmr #oddlysatisfying #satisfyingvideo #cuttingasmr"
+        + " #asmrsounds #relaxing #reels #viralreels"
+        + "\n\nAI-generated video."
+    )
+    tiktok_caption = (
+        hook + " | " + clean_title
+        + "\n\nWhich one next?"
+        + "\n\n#satisfying #asmr #oddlysatisfying #satisfyingvideo #cuttingasmr"
+        + " #asmrsounds #fyp #viral"
+        + "\n\nAI-generated video."
+    )
 
     if test_mode:
         print("TEST MODE: Facebook/Instagram skip, TikTok (Buffer) mein sirf DRAFT banega.")

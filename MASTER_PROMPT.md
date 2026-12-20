@@ -31,8 +31,19 @@ Report with proof (logs, post IDs, frames), never with run status alone.
   once in the same run, a successful post is never repeated, and
   permission/token errors (#200/#190) are not retried
 - prompt_history.json: never repeat a material used in the last 8 videos
-- Title format: "Satisfying <Item> Cutting ASMR" (adapt the verb to the idea,
-  e.g. "Satisfying Hydraulic Press vs <Item> ASMR"), max 90 chars, English only
+- Title format: rotating hook + searchable keywords, e.g. Wait for the Cut |
+  Satisfying <Item> Cutting ASMR #shorts (adapt the verb to the idea),
+  max 90 chars, English only; YouTube tags/description and FB/IG/TikTok
+  captions are platform-native with hook, engagement question and rich
+  hashtags, never one identical caption everywhere
+- Material choice is weighted by real views (2026-12-20: tomato/blue soap/
+  bread/pomegranate/mango won on YouTube, clay/slime/dragon fruit won only
+  on TikTok): winners get picked more often, nothing is removed, and the
+  weights are updated from actual platform numbers, never guessed
+- Reach honesty: never promise millions of views. The levers are proven
+  materials, one clean action, hook titles, platform-native tags/captions,
+  US-friendly posting times and consistency; report views per platform
+  and let the data move the weights
 - Posting, same video everywhere, AI disclosure always ON:
   YouTube public with containsSyntheticMedia, Facebook Reel + Instagram Reel
   with is_ai_generated, TikTok via Buffer (scheduled ~15 min ahead),

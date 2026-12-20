@@ -52,6 +52,12 @@ ITEMS = [
     ("tomato", "Tomato", "a ripe red tomato", "a white table", "soft juicy cutting"),
     ("avocado", "Avocado", "a ripe green avocado", "a wooden cutting board", "soft smooth cutting"),
     ("onion", "Red Onion", "a whole red onion", "a wooden cutting board", "crisp crunchy cutting"),
+    ("glass_apple", "Glass Apple", "a crystal-clear glass apple with a glossy red tint and sharp reflections", "a dark slate surface", "crisp glass cracking slicing"),
+    ("glass_strawberry", "Glass Strawberry", "a glossy crystal glass strawberry with tiny seed dimples and sharp reflections", "a white marble surface", "crisp glass cracking slicing"),
+    ("rainbow_soap", "Rainbow Soap Layers", "a rainbow layered soap block with sharp straight edges and glossy faces", "a clean white table", "crisp soap slicing"),
+    ("honeycomb", "Honeycomb", "a thick golden honeycomb block dripping with glossy honey", "a wooden board", "sticky honeycomb slicing"),
+    ("aloe_vera", "Aloe Vera Leaf", "a thick glossy green aloe vera leaf with clear gel inside", "a white table", "soft gel slicing"),
+    ("watermelon_jelly", "Watermelon Jelly", "a firm red watermelon jelly block with tiny black seeds and straight edges that holds its shape", "a clean white plate", "soft jelly slicing"),
 ]
 
 ACTIONS = [
@@ -103,12 +109,29 @@ def save_history(history):
         json.dump(history[-60:], f, indent=2, ensure_ascii=False)
 
 
+# Asal views se seekha gaya weight (2026-12-20 check): YouTube par khana aur
+# blue soap 1.2k-2.9k gaye, clay/slime/dragon fruit 6-8 par ruk gaye, lekin
+# TikTok par wahi clay/slime 129-177 gaye, is liye kuch remove nahi kiya,
+# sirf jeetne walon ko zyada mauqa milta hai.
+ITEM_WEIGHTS = {
+    "tomato": 4, "blue_soap": 4, "bread": 4, "pomegranate": 4, "mango": 4,
+    "cucumber": 3, "watermelon": 3, "strawberry": 3, "glass_apple": 3,
+    "glass_strawberry": 3, "rainbow_soap": 3, "honeycomb": 3,
+    "pink_soap": 2, "purple_soap": 2, "green_soap": 2, "rainbow_jelly": 2,
+    "orange_jelly": 2, "watermelon_jelly": 2, "white_sand": 2, "pink_sand": 2,
+    "blue_sand": 2, "ice": 2, "butter": 2, "cheese": 2, "chocolate": 2,
+    "kiwi": 2, "pineapple": 2, "lemon": 2, "apple": 2, "orange": 2,
+    "avocado": 2, "aloe_vera": 2, "coconut": 2, "pumpkin": 2,
+}
+
+
 def pick_item(history):
     recent = [entry.get("material") for entry in history[-8:]]
     choices = [item for item in ITEMS if item[0] not in recent]
     if not choices:
         choices = ITEMS
-    return random.choice(choices)
+    weights = [ITEM_WEIGHTS.get(item[0], 1) for item in choices]
+    return random.choices(choices, weights=weights, k=1)[0]
 
 
 def build_prompt(item, action, angle):
@@ -128,8 +151,28 @@ def build_prompt(item, action, angle):
     )
 
 
-def build_title(item):
-    return ("Satisfying " + item[1] + " Cutting ASMR")[:90]
+TITLE_HOOKS = [
+    "Wait for the Cut",
+    "So Satisfying",
+    "Perfect Slice",
+    "Oddly Satisfying",
+    "Watch Till the End",
+    "Crisp and Clean Cut",
+]
+
+
+def build_title(item, history):
+    hook = TITLE_HOOKS[len(history) % len(TITLE_HOOKS)]
+    return (hook + " | Satisfying " + item[1] + " Cutting ASMR #shorts")[:90]
+
+
+def build_tags(item):
+    name = item[1].lower()
+    return [
+        "shorts", "asmr", "satisfying", "oddlysatisfying", "satisfying video",
+        "cutting asmr", "asmr sounds", "relaxing sounds", "sleep asmr",
+        name + " cutting", name + " asmr", "satisfying cuts", "zen slice",
+    ]
 
 
 def make_test_video(path):
@@ -273,7 +316,7 @@ def process_video(source, target, loops):
     subprocess.run(command, check=True)
 
 
-def upload_to_youtube(path, title, description, privacy):
+def upload_to_youtube(path, title, description, privacy, tags):
     client_id = env_text("YT_CLIENT_ID")
     client_secret = env_text("YT_CLIENT_SECRET")
     refresh_token = env_text("YT_REFRESH_TOKEN")
@@ -304,7 +347,7 @@ def upload_to_youtube(path, title, description, privacy):
             "snippet": {
                 "title": title,
                 "description": description,
-                "tags": ["shorts", "asmr", "satisfying", "oddlysatisfying"],
+                "tags": tags,
                 "categoryId": "24",
             },
             "status": status,
@@ -344,7 +387,7 @@ def main():
     action = random.choice(ACTIONS)
     angle = random.choice(ANGLES)
 
-    title = build_title(item)
+    title = build_title(item, history)
     prompt = build_prompt(item, action, angle)
 
     print("Aaj ka material:", item[0])
@@ -402,10 +445,17 @@ def main():
         )
         save_history(history)
 
-    description = title + "\n\n#shorts #asmr #satisfying #oddlysatisfying\n\nAI-generated video."
+    description = (
+        title
+        + "\n\nOddly satisfying " + item[1].lower() + " cutting ASMR. "
+        + "Crisp relaxing cutting sounds, no talking. Headphones recommended."
+        + "\n\nNew satisfying cut every day. Follow ZenSlice for daily ASMR."
+        + "\n\n#shorts #asmr #satisfying #oddlysatisfying #satisfyingvideo #cuttingasmr"
+        + "\n\nAI-generated video."
+    )
 
     try:
-        video_id = upload_to_youtube(final_path, title, description, privacy)
+        video_id = upload_to_youtube(final_path, title, description, privacy, build_tags(item))
         if video_id:
             print("YouTube upload ho gayi. Video ID:", video_id, "Privacy:", privacy)
         if not dry_run and history:
