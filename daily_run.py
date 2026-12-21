@@ -203,7 +203,9 @@ def generate_with_space(prompt, enhance):
     height = env_number("VIDEO_HEIGHT", 1024)
     # 6 second target: cut + separation + end hold ko poora waqt mile.
     # Workflow abhi 4 bhejta hai, is liye jo bara ho wahi target hai.
-    start_duration = max(6, int(env_number("VIDEO_DURATION", 6)))
+    # Generator ka max 5s hai (6s reject hota hai, 2026-12-21 run mein confirm),
+    # is liye target 5s rakha hai taake quota fallback 4s par na gire.
+    start_duration = min(5, max(5, int(env_number("VIDEO_DURATION", 5))))
     min_duration = int(env_number("MIN_DURATION", 4))
     max_wait = int(env_number("MAX_WAIT_MINUTES", 150)) * 60
 

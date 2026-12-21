@@ -405,11 +405,17 @@ def main():
         + " #asmrsounds #relaxing #reels #viralreels"
         + "\n\nAI-generated video."
     )
+    # TikTok SEO: pehli line mein search keywords (TikTok caption ko search
+    # index mein leta hai), material ka naam title se, phir niche + bade
+    # hashtags ka mix. Hook pehle 2 second mein rokne ke liye.
+    material_words = clean_title.replace("Satisfying ", "").replace(" Cutting ASMR", "")
     tiktok_caption = (
-        hook + " | " + clean_title
-        + "\n\nWhich one next?"
+        hook + " 😍 " + clean_title
+        + "\nOddly satisfying " + material_words.lower() + " cutting ASMR with"
+        + " relaxing ASMR sounds — so satisfying to watch, perfect clean slice."
+        + "\nWhich one should we cut next? 👇"
         + "\n\n#satisfying #asmr #oddlysatisfying #satisfyingvideo #cuttingasmr"
-        + " #asmrsounds #fyp #viral"
+        + " #asmrsounds #relaxing #satisfyingtiktok #fyp #foryou #viral"
         + "\n\nAI-generated video."
     )
 
