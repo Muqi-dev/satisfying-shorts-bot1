@@ -61,9 +61,9 @@ ITEMS = [
 ]
 
 ACTIONS = [
-    "slices cleanly all the way through it, cutting it into two halves that fall apart from each other",
-    "slices one thick clean slice off the side of it, and that slice tips over and falls flat beside the main piece",
-    "slices it cleanly into two pieces, and the two pieces move apart from each other",
+    "slices cleanly all the way through the center of it, cutting it into two equal halves that fall apart left and right along the cut",
+    "slices straight down through the middle of it, and the two halves tip away from each other along the center cut line",
+    "slices it cleanly into two pieces through the center, and the left and right pieces move apart from each other",
 ]
 
 ANGLES = [
@@ -140,8 +140,15 @@ def build_prompt(item, action, angle):
         + item[2] + " sits in the center of the frame on " + item[3] + ", taking up about half of the frame. "
         + "A human hand holds a sharp steel chef knife, and the whole knife blade stays clearly visible in the frame. "
         + "The video shows exactly ONE cut and nothing else happens. "
-        + "The knife starts above the untouched object and immediately " + action
-        + " in one single smooth downward motion, with no sawing back and forth, no lifting the knife to cut again, and no second cut anywhere in the video. "
+        + "The object fills the center of the frame, large and close, with little empty space above or below it. "
+        + "The knife starts directly above the top center of the untouched object, blade pointing straight down, "
+        + "and immediately " + action
+        + " in one single smooth straight downward motion through the middle of the object, "
+        + "with no sawing back and forth, no lifting the knife to cut again, and no second cut anywhere in the video. "
+        + "Real cutting physics: the knife cuts top to bottom through the center, so the two pieces separate "
+        + "exactly along that same center cut line, the left piece falling to the left and the right piece "
+        + "falling to the right, like a real knife splitting it in half. The knife never enters from the side, "
+        + "never slides in horizontally, and the pieces never separate in a different direction from the cut. "
         + "As soon as the blade passes all the way through, the cut pieces physically separate with a clear visible gap between them, and the freshly cut inside faces are clearly visible. "
         + "The knife then lifts away and stops moving, and the video ends holding on the fully separated pieces, which stay apart and do not join back together. "
         + "Bright even studio lighting, photorealistic footage, sharp focus throughout, no blur, no morphing, "
