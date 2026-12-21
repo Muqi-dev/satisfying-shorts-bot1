@@ -398,11 +398,14 @@ def main():
     ]
     hook = hooks[datetime.date.today().toordinal() % len(hooks)]
     clean_title = title.replace(" #shorts", "")
+    material_words = clean_title.replace("Satisfying ", "").replace(" Cutting ASMR", "")
     meta_caption = (
-        hook + " | " + clean_title
-        + "\n\nWhich one should we cut next?"
+        hook + " 😍 " + clean_title
+        + "\nOddly satisfying " + material_words.lower() + " cutting ASMR with"
+        + " relaxing ASMR sounds — so satisfying to watch, perfect clean slice."
+        + "\nWhich one should we cut next? 👇"
         + "\n\n#satisfying #asmr #oddlysatisfying #satisfyingvideo #cuttingasmr"
-        + " #asmrsounds #relaxing #reels #viralreels"
+        + " #asmrsounds #relaxing #reels #viralreels #fyp"
         + "\n\nAI-generated video."
     )
     # TikTok SEO: pehli line mein search keywords (TikTok caption ko search
