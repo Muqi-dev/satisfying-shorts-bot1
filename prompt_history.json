@@ -109,5 +109,19 @@
       "instagram": "OK: {'id': '18204247384385732'}",
       "tiktok": "OK: {'id': '6b293081454f2bd7bd5e4b59', 'dueAt': '2026-12-21T14:13:24.000Z'}"
     }
+  },
+  {
+    "date": "2026-12-22",
+    "material": "glass_apple",
+    "title": "Watch Till the End | Satisfying Glass Apple Cutting ASMR #shorts",
+    "prompt": "Medium wide shot, fixed camera on a tripod, shot from a slightly high three-quarter angle, the whole scene clearly visible. a crystal-clear glass apple with a glossy red tint and sharp reflections sits in the center of the frame on a dark slate surface, taking up about half of the frame. A human hand holds a sharp steel chef knife, and the whole knife blade stays clearly visible in the frame. The video shows exactly ONE cut and nothing else happens. The object fills the center of the frame, large and close, with little empty space above or below it. The knife starts directly above the top center of the untouched object, blade pointing straight down, and immediately slices straight down through the middle of it, and the two halves tip away from each other along the center cut line in one single smooth straight downward motion through the middle of the object, with no sawing back and forth, no lifting the knife to cut again, and no second cut anywhere in the video. Real cutting physics: the knife cuts top to bottom through the center, so the two pieces separate exactly along that same center cut line, the left piece falling to the left and the right piece falling to the right, like a real knife splitting it in half. The knife never enters from the side, never slides in horizontally, and the pieces never separate in a different direction from the cut. As soon as the blade passes all the way through, the cut pieces physically separate with a clear visible gap between them, and the freshly cut inside faces are clearly visible. The knife then lifts away and stops moving, and the video ends holding on the fully separated pieces, which stay apart and do not join back together. Bright even studio lighting, photorealistic footage, sharp focus throughout, no blur, no morphing, the object keeps the same shape and colour from start to finish. Loud clear close-microphone natural synchronized crisp glass cracking slicing ASMR sound is the main audio, only during the single cut and then quiet, no music, no talking, vertical 9:16.",
+    "enhance": true,
+    "duration": 5,
+    "platforms": {
+      "youtube": "82S1eAAvHpc",
+      "facebook": "OK: {'success': True, 'message': 'Video is Processing. To check the status of the video, please follow the instructions listed at https://developers.facebook.com/docs/video-api/guides/reels-publishing#get",
+      "instagram": "OK: {'id': '18102363500391856'}",
+      "tiktok": "OK: {'id': '6b29d81b8ce2727aa111b6f6', 'dueAt': '2026-12-22T02:08:31.000Z'}"
+    }
   }
 ]
