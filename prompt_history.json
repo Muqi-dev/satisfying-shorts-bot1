@@ -165,5 +165,19 @@
       "instagram": "OK: {'id': '18113938712249679'}",
       "tiktok": "OK: {'id': '6b2bd95899c01d442d5bccfb', 'dueAt': '2026-12-23T14:38:20.000Z'}"
     }
+  },
+  {
+    "date": "2026-12-24",
+    "material": "tomato",
+    "title": "Perfect Slice | Satisfying Tomato Cutting ASMR #shorts",
+    "prompt": "Medium wide shot, fixed camera on a tripod, shot from the front at a slight low angle, the whole scene clearly visible. a ripe red tomato sits in the center of the frame on a white table, taking up about half of the frame. A human hand holds a sharp steel chef knife, and the whole knife blade stays clearly visible in the frame. The video shows exactly ONE cut and nothing else happens. The object fills the center of the frame, large and close, with little empty space above or below it. The knife starts directly above the top center of the untouched object, blade pointing straight down, and immediately slices cleanly all the way through the center of it, cutting it into two equal halves that fall apart left and right along the cut in one single smooth straight downward motion through the middle of the object, with no sawing back and forth, no lifting the knife to cut again, and no second cut anywhere in the video. Real cutting physics: the knife cuts top to bottom through the center, so the two pieces separate exactly along that same center cut line, the left piece falling to the left and the right piece falling to the right, like a real knife splitting it in half. The knife never enters from the side, never slides in horizontally, and the pieces never separate in a different direction from the cut. As soon as the blade passes all the way through, the cut pieces physically separate with a clear visible gap between them, and the freshly cut inside faces are clearly visible. The knife then lifts away and stops moving, and the video ends holding on the fully separated pieces, which stay apart and do not join back together. Bright even studio lighting, photorealistic footage, sharp focus throughout, no blur, no morphing, the object keeps the same shape and colour from start to finish. Loud clear close-microphone natural synchronized soft juicy cutting ASMR sound is the main audio, only during the single cut and then quiet, no music, no talking, vertical 9:16.",
+    "enhance": true,
+    "duration": 5,
+    "platforms": {
+      "youtube": "IJbo9OTKbRE",
+      "facebook": "OK: {'success': True, 'message': 'Video is Processing. To check the status of the video, please follow the instructions listed at https://developers.facebook.com/docs/video-api/guides/reels-publishing#get",
+      "instagram": "OK: {'id': '17908794873606974'}",
+      "tiktok": "OK: {'id': '6b2c7ae8f4651c6202ca44bf', 'dueAt': '2026-12-24T02:07:40.000Z'}"
+    }
   }
 ]
