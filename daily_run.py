@@ -114,14 +114,14 @@ def save_history(history):
 # TikTok par wahi clay/slime 129-177 gaye, is liye kuch remove nahi kiya,
 # sirf jeetne walon ko zyada mauqa milta hai.
 ITEM_WEIGHTS = {
-    "tomato": 4, "blue_soap": 4, "bread": 4, "pomegranate": 4, "mango": 4,
-    "cucumber": 3, "watermelon": 3, "strawberry": 3, "glass_apple": 3,
-    "glass_strawberry": 3, "rainbow_soap": 3, "honeycomb": 3,
-    "pink_soap": 2, "purple_soap": 2, "green_soap": 2, "rainbow_jelly": 2,
-    "orange_jelly": 2, "watermelon_jelly": 2, "white_sand": 2, "pink_sand": 2,
-    "blue_sand": 2, "ice": 2, "butter": 2, "cheese": 2, "chocolate": 2,
-    "kiwi": 2, "pineapple": 2, "lemon": 2, "apple": 2, "orange": 2,
-    "avocado": 2, "aloe_vera": 2, "coconut": 2, "pumpkin": 2,
+    # Crystal fruit priority (competitor views: red/popular fruits sab se zyada)
+    "strawberry": 6, "glass_strawberry": 6, "apple": 6, "glass_apple": 6,
+    "pomegranate": 6, "watermelon": 5, "mango": 5, "dragon_fruit": 5,
+    "kiwi": 5, "pineapple": 5, "orange": 5, "lemon": 4, "tomato": 4,
+    "coconut": 4, "avocado": 4, "bread": 3, "honeycomb": 3, "cucumber": 3,
+    "pumpkin": 3, "blue_soap": 2, "rainbow_soap": 2, "orange_jelly": 2,
+    "watermelon_jelly": 2, "ice": 2, "butter": 2, "cheese": 2, "chocolate": 2,
+    "aloe_vera": 2,
 }
 
 
