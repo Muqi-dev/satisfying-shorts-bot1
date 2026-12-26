@@ -139,16 +139,16 @@ def build_prompt(item, action, angle):
     # andar bahar ek hi rang/material; andar ki asal banawat (beej, layers)
     # crystal mein hi show ho. Camera hamesha ek hi jagah fix.
     return (
-        "Medium wide shot, fixed camera on a tripod, shot from the front at a slight high angle, "
+        "Close-up macro shot, fixed camera on a tripod, shot from the front at a slight high angle, "
         "the whole scene clearly visible, plain light grey studio background, white board. "
         + "A crystal version of this object: " + item[2]
         + ", but made entirely of solid coloured crystal glass, glossy and translucent, "
-        + "sits in the center of the frame on the white board, taking up about half of the frame. "
+        + "sits in the center of the frame on the white board, large and close, filling most of the frame width. "
         + "The whole object is crystal through and through: the inside is the exact same crystal "
         + "material and the exact same colour as the outside, never soft, never a different colour. "
         + "Its real inner structure is carved in the crystal itself, so after the cut the inside "
         + "shows what the real thing contains, such as seeds, core and layers, all made of the same crystal. "
-        + "A human hand holds a sharp steel chef knife, and the whole knife blade stays clearly visible in the frame. "
+        + "One human hand with neat manicured nails gently holds the object steady, and the other hand holds a large sharp steel chef knife with a wide shiny blade, the whole blade clearly visible spanning most of the frame width, never thin or wire-like. "
         + "The video shows exactly ONE cut and nothing else happens. "
         + "The object fills the center of the frame, large and close, with little empty space above or below it. "
         + "The knife starts directly above the top center of the untouched object, blade pointing straight down, "
@@ -160,7 +160,7 @@ def build_prompt(item, action, angle):
         + "falling to the right, like a real knife splitting it in half. The knife never enters from the side, "
         + "never slides in horizontally, and the pieces never separate in a different direction from the cut. "
         + "As soon as the blade passes all the way through, the cut pieces physically separate with a clear visible gap between them, and the freshly cut inside faces are clearly visible. "
-        + "The knife then lifts away and stops moving, and the video ends holding on the fully separated pieces, which stay apart and do not join back together. "
+        + "The knife then lifts away and the two cut faces tilt slightly toward the camera so the crystal inside, seeds and core are clearly shown, and the video ends holding on the fully separated pieces, which stay apart and do not join back together. "
         + "Bright even studio lighting, photorealistic footage, sharp focus throughout, no blur, no morphing, "
         + "the object keeps the same shape and colour from start to finish. "
         + "Loud clear close-microphone natural synchronized crisp crystal glass slicing"

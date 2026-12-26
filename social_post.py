@@ -404,7 +404,7 @@ def main():
         + "\nOddly satisfying " + material_words.lower() + " cutting ASMR with"
         + " relaxing ASMR sounds — so satisfying to watch, perfect clean slice."
         + "\nWhich one should we cut next? 👇"
-        + "\n\n#satisfying #asmr #oddlysatisfying #satisfyingvideo #cuttingasmr"
+        + "\n\n#glassfruit #crystalfruit #aiasmr #glasscutting #satisfying #asmr #oddlysatisfying #cuttingasmr"
         + " #asmrsounds #relaxing #reels #viralreels #fyp"
         + "\n\nAI-generated video."
     )
@@ -417,7 +417,7 @@ def main():
         + "\nOddly satisfying " + material_words.lower() + " cutting ASMR with"
         + " relaxing ASMR sounds — so satisfying to watch, perfect clean slice."
         + "\nWhich one should we cut next? 👇"
-        + "\n\n#satisfying #asmr #oddlysatisfying #satisfyingvideo #cuttingasmr"
+        + "\n\n#glassfruit #crystalfruit #aiasmr #glasscutting #satisfying #asmr #oddlysatisfying #cuttingasmr"
         + " #asmrsounds #relaxing #satisfyingtiktok #fyp #foryou #viral"
         + "\n\nAI-generated video."
     )
