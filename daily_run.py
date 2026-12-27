@@ -392,6 +392,9 @@ def upload_to_youtube(path, title, description, privacy, tags):
 
 
 def main():
+    if os.path.exists("STOPPED.txt"):
+        print("System roka hua hai (STOPPED.txt). Dobara chalane ke liye ye file delete karein.")
+        return
     dry_run = env_true("DRY_RUN")
     privacy = "private" if dry_run else env_text("YT_PRIVACY", "private")
     loops = int(env_number("LOOP_COUNT", 1))
