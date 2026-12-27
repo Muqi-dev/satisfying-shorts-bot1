@@ -384,6 +384,10 @@ def post_tiktok(caption, as_draft):
 # ---------------- Main ----------------
 
 def main():
+    import os
+    if os.path.exists("STOPPED.txt"):
+        print("System roka hua hai, kuch post nahi hoga.")
+        return
     if not os.path.exists(VIDEO):
         print("Video nahi mili, social posting skip.")
         return
