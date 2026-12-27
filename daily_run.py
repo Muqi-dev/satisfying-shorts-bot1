@@ -127,7 +127,8 @@ ITEM_WEIGHTS = {
 
 def pick_item(history):
     recent = [entry.get("material") for entry in history[-8:]]
-    choices = [item for item in ITEMS if item[0] not in recent]
+    FRUITS = {'strawberry','glass_strawberry','apple','glass_apple','pomegranate','watermelon','mango','dragon_fruit','kiwi','pineapple','orange','lemon','coconut','avocado','tomato'}
+    choices = [item for item in ITEMS if item[0] in FRUITS and item[0] not in recent]
     if not choices:
         choices = ITEMS
     weights = [ITEM_WEIGHTS.get(item[0], 1) for item in choices]
@@ -140,10 +141,10 @@ def build_prompt(item, action, angle):
     # crystal mein hi show ho. Camera hamesha ek hi jagah fix.
     return (
         "Close-up macro shot, fixed camera on a tripod, shot from the front at a slight high angle, "
-        "the whole scene clearly visible, plain light grey studio background, white board. "
+        "the whole scene clearly visible, dark black studio background, dark slate board, strong backlight behind the object so the crystal glows and sparkles. "
         + "A crystal version of this object: " + item[2]
-        + ", but made entirely of solid coloured crystal glass, glossy and translucent, "
-        + "sits in the center of the frame on the white board, large and close, filling most of the frame width. "
+        + ", but made entirely of solid transparent crystal glass, crystal-clear and glossy with bright sparkles and light refraction, never cloudy, never jelly-like, never frosted, "
+        + "sits in the center of the frame on the dark slate board, large and close, filling most of the frame width. "
         + "The whole object is crystal through and through: the inside is the exact same crystal "
         + "material and the exact same colour as the outside, never soft, never a different colour. "
         + "Its real inner structure is carved in the crystal itself, so after the cut the inside "
