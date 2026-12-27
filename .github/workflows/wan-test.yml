@@ -12,7 +12,7 @@ jobs:
       - name: Push kernel and wait
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_KEY }}
         run: |
           mkdir -p kernel && cp wan_kernel.py kernel/
           cat > kernel/kernel-metadata.json <<JSON
