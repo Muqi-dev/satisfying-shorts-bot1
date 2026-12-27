@@ -1,0 +1,31 @@
+name: wan-test
+on: workflow_dispatch
+jobs:
+  wan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q kaggle
+      - name: Push kernel and wait
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          mkdir -p kernel && cp wan_kernel.py kernel/
+          cat > kernel/kernel-metadata.json <<JSON
+          {"id": "$KAGGLE_USERNAME/satisfyinglab-wan-test", "title": "satisfyinglab-wan-test", "code_file": "wan_kernel.py", "language": "python", "kernel_type": "script", "is_private": true, "enable_gpu": true, "enable_internet": true}
+          JSON
+          kaggle kernels push -p kernel
+          for i in $(seq 1 90); do
+            S=$(kaggle kernels status "$KAGGLE_USERNAME/satisfyinglab-wan-test" 2>/dev/null || true)
+            echo "$S"
+            echo "$S" | grep -qi complete && break
+            echo "$S" | grep -qi error && exit 1
+            sleep 60
+          done
+          mkdir -p out && kaggle kernels output "$KAGGLE_USERNAME/satisfyinglab-wan-test" -p out && ls -la out
+      - uses: actions/upload-artifact@v4
+        with: {name: wan-test-video, path: out/}
