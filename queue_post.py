@@ -41,7 +41,7 @@ def main():
     import daily_run
     desc = ("🔊 Earbuds ON for maximum satisfaction\n" f"Oddly satisfying crystal {fruit.lower()} cutting ASMR with relaxing glass sounds. "
             "Which one should we cut next?\n#glassfruit #crystalfruit #aiasmr #satisfying #asmr #shorts\nAI-generated video.")
-    tags = ["glass fruit", "crystal fruit", "ai asmr", "satisfying", "asmr", "cutting asmr", fruit.lower()]
+    tags = ["glass fruit", "crystal fruit", "ai asmr", "satisfying", "asmr", "cutting asmr", f"glass {fruit.lower()}", f"crystal {fruit.lower()}", f"{fruit.lower()} asmr", f"{fruit.lower()} cutting"]
     yt = daily_run.upload_to_youtube("generated/final.mp4", title, desc, "public", tags)
     print("YouTube:", yt)
 
