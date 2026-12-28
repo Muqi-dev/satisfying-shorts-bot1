@@ -1,7 +1,7 @@
 """Release queue poster: Flow videos GitHub Release 'queue' mein hoti hain.
 Roz US time par ek video nikaal kar YouTube/Facebook/Instagram/TikTok post karta hai.
 Jo post ho jaye ledger mein likh jata hai, dobara nahi hoti."""
-import json, os, shutil, sys
+import json, os, re, shutil, sys
 import requests
 
 REPO = "Muqi-dev/satisfying-shorts-bot1"
@@ -28,8 +28,9 @@ def main():
         print("Queue khaali hai, kuch post nahi hoga."); return
     a = todo[0]
     name = a["name"]
-    fruit = name.replace(".mp4", "").replace("_", " ").replace("-", " ").title()
-    title = f"Wait for the Cut | Satisfying Crystal {fruit} Cutting ASMR #shorts"
+    fruit = re.sub(r"^\d+[-_ ]*", "", name.replace(".mp4", "")).replace("_", " ").replace("-", " ").title()
+    emoji = {"Apple":"🍎","Pomegranate":"🍎","Watermelon":"🍉","Mango":"🥭","Strawberry":"🍓","Kiwi":"🥝","Orange":"🍊","Pineapple":"🍍","Lemon":"🍋","Avocado":"🥑","Coconut":"🥥"}.get(fruit, "💎")
+    title = f"Cutting Glass Fruit {fruit} {emoji} ASMR | Most Satisfying Ever! #aiasmr #glassfruit"
     os.makedirs("generated", exist_ok=True)
     dl = requests.get(a["url"], headers={**gh(), "Accept": "application/octet-stream"}, timeout=300)
     dl.raise_for_status()
@@ -38,14 +39,14 @@ def main():
     print("Video:", name, "| Title:", title)
 
     import daily_run
-    desc = (f"Oddly satisfying crystal {fruit.lower()} cutting ASMR with relaxing glass sounds. "
+    desc = ("🔊 Earbuds ON for maximum satisfaction\n" f"Oddly satisfying crystal {fruit.lower()} cutting ASMR with relaxing glass sounds. "
             "Which one should we cut next?\n#glassfruit #crystalfruit #aiasmr #satisfying #asmr #shorts\nAI-generated video.")
     tags = ["glass fruit", "crystal fruit", "ai asmr", "satisfying", "asmr", "cutting asmr", fruit.lower()]
     yt = daily_run.upload_to_youtube("generated/final.mp4", title, desc, "public", tags)
     print("YouTube:", yt)
 
     import social_post
-    caption = (f"Wait for the cut 😍 Crystal {fruit} Cutting ASMR\n"
+    caption = (f"Cutting Glass Fruit {fruit} {emoji} ASMR | Most Satisfying Ever!\n"
                f"Oddly satisfying crystal {fruit.lower()} cutting ASMR with relaxing ASMR sounds — so satisfying to watch, perfect clean slice.\n"
                "Which one should we cut next? 👇\n\n"
                "#glassfruit #crystalfruit #aiasmr #glasscutting #satisfying #asmr #oddlysatisfying #cuttingasmr #asmrsounds #relaxing #reels #viralreels #fyp\n\nAI-generated video.")
