@@ -19,13 +19,17 @@ jobs:
           {"id": "$KAGGLE_USERNAME/satisfyinglab-wan-test", "title": "satisfyinglab-wan-test", "code_file": "wan_kernel.py", "language": "python", "kernel_type": "script", "is_private": true, "enable_gpu": true, "enable_internet": true}
           JSON
           kaggle kernels push -p kernel
+          DONE=0
           for i in $(seq 1 90); do
             S=$(kaggle kernels status "$KAGGLE_USERNAME/satisfyinglab-wan-test" 2>/dev/null || true)
             echo "$S"
-            echo "$S" | grep -qi complete && break
-            echo "$S" | grep -qi error && exit 1
+            if echo "$S" | grep -qi complete; then DONE=1; break; fi
+            if echo "$S" | grep -qi error; then break; fi
             sleep 60
           done
-          mkdir -p out && kaggle kernels output "$KAGGLE_USERNAME/satisfyinglab-wan-test" -p out && ls -la out
+          mkdir -p out && kaggle kernels output "$KAGGLE_USERNAME/satisfyinglab-wan-test" -p out || true
+          ls -la out || true
+          cat out/*.log 2>/dev/null | tail -100 || true
+          if [ "$DONE" != "1" ]; then echo "Kernel complete nahi hua"; exit 1; fi
       - uses: actions/upload-artifact@v4
-        with: {name: wan-test-video, path: out/}
+        with: {name: wan-test-video, path: out/, if-no-files-found: error}
