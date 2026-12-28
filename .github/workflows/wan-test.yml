@@ -3,7 +3,7 @@ on: workflow_dispatch
 jobs:
   wan:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,7 +20,7 @@ jobs:
           JSON
           kaggle kernels push -p kernel
           DONE=0
-          for i in $(seq 1 90); do
+          for i in $(seq 1 170); do
             S=$(kaggle kernels status "$KAGGLE_USERNAME/satisfyinglab-wan-test" 2>/dev/null || true)
             echo "$S"
             if echo "$S" | grep -qi complete; then DONE=1; break; fi
@@ -33,3 +33,4 @@ jobs:
           if [ "$DONE" != "1" ]; then echo "Kernel complete nahi hua"; exit 1; fi
       - uses: actions/upload-artifact@v4
         with: {name: wan-test-video, path: out/, if-no-files-found: error}
+
