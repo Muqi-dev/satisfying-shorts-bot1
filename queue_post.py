@@ -32,7 +32,7 @@ def main():
     emoji = {"Apple":"🍎","Pomegranate":"🍎","Watermelon":"🍉","Mango":"🥭","Strawberry":"🍓","Kiwi":"🥝","Orange":"🍊","Pineapple":"🍍","Lemon":"🍋","Avocado":"🥑","Coconut":"🥥"}.get(fruit, "💎")
     hooks = ["Most Satisfying Ever!", "Wait for the Cut 😍", "Perfect Slice ✨", "Oddly Satisfying 💎", "Watch Till the End 👀"]
     hook = hooks[sum(ord(c) for c in name) % len(hooks)]
-    title = f"Satisfying Cutting Glass Fruit {fruit} {emoji} ASMR | {hook} #aiasmr #glassfruit"
+    title = f"Satisfying Glass Fruit Cutting ASMR {emoji} {fruit} Crystal Fruit | {hook} #shorts #aiasmr"
     os.makedirs("generated", exist_ok=True)
     dl = requests.get(a["url"], headers={**gh(), "Accept": "application/octet-stream"}, timeout=300)
     dl.raise_for_status()
@@ -41,14 +41,14 @@ def main():
     print("Video:", name, "| Title:", title)
 
     import daily_run
-    desc = ("🔊 Earbuds ON for maximum satisfaction\n" f"Oddly satisfying crystal {fruit.lower()} cutting ASMR with relaxing glass sounds. "
+    desc = ("🔊 Earbuds ON for maximum satisfaction\n" f"Satisfying glass fruit cutting ASMR — crystal {fruit.lower()} slicing with crisp glass cutting sounds, no talking. Oddly satisfying crystal fruit ASMR for sleep and relaxation. "
             "Which one should we cut next?\n#glassfruit #crystalfruit #aiasmr #satisfying #asmr #shorts\nAI-generated video.")
-    tags = ["glass fruit", "crystal fruit", "ai asmr", "satisfying", "asmr", "cutting asmr", f"glass {fruit.lower()}", f"crystal {fruit.lower()}", f"{fruit.lower()} asmr", f"{fruit.lower()} cutting"]
+    tags = ["glass fruit cutting asmr","crystal fruit cutting asmr","glass fruit cutting satisfying video","glass fruit cutting sound","crystal fruit asmr","satisfying glass fruit","asmr cutting glass","cutting asmr no talking","satisfying asmr","oddly satisfying asmr","satisfying video shorts","glass fruit","crystal fruit",f"glass {fruit.lower()}",f"crystal {fruit.lower()}",f"{fruit.lower()} asmr","no talking asmr","asmr for sleep"]
     yt = daily_run.upload_to_youtube("generated/final.mp4", title, desc, "public", tags)
     print("YouTube:", yt)
 
     import social_post
-    caption = (f"Satisfying Cutting Glass Fruit {fruit} {emoji} ASMR | {hook}\n"
+    caption = (f"Satisfying Glass Fruit Cutting ASMR {emoji} {fruit} Crystal Fruit | {hook}\n"
                f"Oddly satisfying crystal {fruit.lower()} cutting ASMR with relaxing ASMR sounds — so satisfying to watch, perfect clean slice.\n"
                "Which one should we cut next? 👇\n\n"
                "#glassfruit #crystalfruit #aiasmr #glasscutting #satisfying #asmr #oddlysatisfying #cuttingasmr #asmrsounds #relaxing #reels #viralreels #fyp\n\nAI-generated video.")
