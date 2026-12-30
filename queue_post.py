@@ -32,7 +32,7 @@ def main():
     emoji = {"Apple":"🍎","Pomegranate":"🍎","Watermelon":"🍉","Mango":"🥭","Strawberry":"🍓","Kiwi":"🥝","Orange":"🍊","Pineapple":"🍍","Lemon":"🍋","Avocado":"🥑","Coconut":"🥥"}.get(fruit, "💎")
     hooks = ["Most Satisfying Ever!", "Wait for the Cut 😍", "Perfect Slice ✨", "Oddly Satisfying 💎", "Watch Till the End 👀"]
     hook = hooks[sum(ord(c) for c in name) % len(hooks)]
-    title = f"Cutting Glass Fruit {fruit} {emoji} ASMR | {hook} #aiasmr #glassfruit"
+    title = f"Satisfying Cutting Glass Fruit {fruit} {emoji} ASMR | {hook} #aiasmr #glassfruit"
     os.makedirs("generated", exist_ok=True)
     dl = requests.get(a["url"], headers={**gh(), "Accept": "application/octet-stream"}, timeout=300)
     dl.raise_for_status()
@@ -48,7 +48,7 @@ def main():
     print("YouTube:", yt)
 
     import social_post
-    caption = (f"Cutting Glass Fruit {fruit} {emoji} ASMR | {hook}\n"
+    caption = (f"Satisfying Cutting Glass Fruit {fruit} {emoji} ASMR | {hook}\n"
                f"Oddly satisfying crystal {fruit.lower()} cutting ASMR with relaxing ASMR sounds — so satisfying to watch, perfect clean slice.\n"
                "Which one should we cut next? 👇\n\n"
                "#glassfruit #crystalfruit #aiasmr #glasscutting #satisfying #asmr #oddlysatisfying #cuttingasmr #asmrsounds #relaxing #reels #viralreels #fyp\n\nAI-generated video.")
