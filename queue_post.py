@@ -44,6 +44,12 @@ def main():
     desc = ("🔊 Earbuds ON for maximum satisfaction\n" f"Satisfying glass fruit cutting ASMR — crystal {fruit.lower()} slicing with crisp glass cutting sounds, no talking. Oddly satisfying crystal fruit ASMR for sleep and relaxation. "
             "Which one should we cut next?\n#glassfruit #crystalfruit #aiasmr #satisfying #asmr #shorts\nAI-generated video.")
     tags = ["satisfying video","satisfying videos asmr","satisfying asmr","satisfying asmr sounds","oddly satisfying","oddly satisfying video","glass fruit cutting asmr","crystal fruit cutting asmr","glass fruit cutting satisfying video","glass fruit cutting sound","crystal fruit asmr","crystal fruit cutting","satisfying glass fruit","satisfying crystal fruit","asmr cutting glass","cutting asmr","cutting asmr no talking","asmr cutting","satisfying video shorts","glass fruit","crystal fruit","glass cutting","ai asmr","no talking asmr","asmr for sleep","relaxing asmr",f"glass {fruit.lower()}",f"crystal {fruit.lower()}",f"{fruit.lower()} asmr",f"{fruit.lower()} cutting asmr"]
+    # YouTube tags limit ~500 chars total; trim safely
+    trimmed, total = [], 0
+    for t in tags:
+        if total + len(t) + 2 > 480: break
+        trimmed.append(t); total += len(t) + 2
+    tags = trimmed
     yt = daily_run.upload_to_youtube("generated/final.mp4", title, desc, "public", tags)
     print("YouTube:", yt)
 
