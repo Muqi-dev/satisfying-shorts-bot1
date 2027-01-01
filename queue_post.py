@@ -13,6 +13,14 @@ def gh():
     if t: h["Authorization"] = "Bearer " + t
     return h
 
+def telegram(msg):
+    tok=os.environ.get("TELEGRAM_BOT_TOKEN",""); chat=os.environ.get("TELEGRAM_CHAT_ID","")
+    if not tok or not chat: print("Telegram secrets nahi, report skip"); return
+    try:
+        requests.post(f"https://api.telegram.org/bot{tok}/sendMessage", json={"chat_id":chat,"text":msg}, timeout=30)
+        print("Telegram report bhej di")
+    except Exception as e: print("Telegram fail:", e)
+
 def main():
     r = requests.get(f"https://api.github.com/repos/{REPO}/releases/tags/queue", headers=gh(), timeout=60)
     if r.status_code != 200:
@@ -58,13 +66,15 @@ def main():
                f"Oddly satisfying crystal {fruit.lower()} cutting ASMR with relaxing ASMR sounds — so satisfying to watch, perfect clean slice.\n"
                "Which one should we cut next? 👇\n\n"
                "#glassfruit #crystalfruit #aiasmr #glasscutting #satisfying #asmr #oddlysatisfying #cuttingasmr #asmrsounds #relaxing #reels #viralreels #fyp\n\nAI-generated video.")
+    results={}
     for label, fn in [("Facebook", lambda: social_post.post_facebook(caption)),
                       ("Instagram", lambda: social_post.post_instagram(caption)),
                       ("TikTok", lambda: social_post.post_tiktok(caption, False))]:
         try:
-            print(label, "OK:", fn())
+            results[label]="✅"; print(label, "OK:", fn())
         except Exception as e:
-            print(label, "FAIL:", e)
+            results[label]="❌"; print(label, "FAIL:", e)
+    telegram(f"SatisfyingLab post ho gayi\n{title}\nYouTube ✅ https://youtube.com/shorts/{yt}\nFacebook {results.get('Facebook','?')}\nInstagram {results.get('Instagram','?')}\nTikTok {results.get('TikTok','?')} (Buffer)")
     done.append(name)
     json.dump(done, open(LEDGER, "w"), indent=1)
     print("Ledger update:", name)
