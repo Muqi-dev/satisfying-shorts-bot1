@@ -37,7 +37,7 @@ def main():
     a = todo[0]
     name = a["name"]
     fruit = re.sub(r"^\d+[-_ ]*", "", name.replace(".mp4", "")).replace("_", " ").replace("-", " ").title()
-    emoji = {"Apple":"🍎","Pomegranate":"🍎","Watermelon":"🍉","Mango":"🥭","Strawberry":"🍓","Kiwi":"🥝","Orange":"🍊","Pineapple":"🍍","Lemon":"🍋","Avocado":"🥑","Coconut":"🥥"}.get(fruit, "💎")
+    emoji = {"Apple":"🍎","Pomegranate":"🍎","Watermelon":"🍉","Mango":"🥭","Strawberry":"🍓","Kiwi":"🥝","Orange":"🍊","Pineapple":"🍍","Lemon":"🍋","Avocado":"🥑","Coconut":"🥥","Cherry":"🍒","Plum":"🍑","Raspberry":"🍓","Peach":"🍑","Red Pear":"🍐","Fig":"🫐","Nectarine":"🍑","Blackberry":"🫐","Pear":"🍐","Grape":"🍇","Blueberry":"🫐"}.get(fruit, "💎")
     hooks = ["Most Satisfying Ever!", "Wait for the Cut 😍", "Perfect Slice ✨", "Oddly Satisfying 💎", "Watch Till the End 👀"]
     hook = hooks[sum(ord(c) for c in name) % len(hooks)]
     title = f"Satisfying Glass Fruit Cutting ASMR {emoji} {fruit} Crystal Fruit | {hook} #shorts #aiasmr"
@@ -58,26 +58,39 @@ def main():
         if total + len(t) + 2 > 480: break
         trimmed.append(t); total += len(t) + 2
     tags = trimmed
-    yt = daily_run.upload_to_youtube("generated/final.mp4", title, desc, "public", tags)
-    print("YouTube:", yt)
+    state_file="queue_state.json"
+    state=json.load(open(state_file)) if os.path.exists(state_file) else {}
+    yt=state.get(name+"_yt")
+    if yt:
+        print("YouTube pehle ho chuka, skip:", yt)
+    else:
+        yt = daily_run.upload_to_youtube("generated/final.mp4", title, desc, "public", tags)
+        print("YouTube:", yt)
+        state[name+"_yt"]=yt; json.dump(state, open(state_file,"w"), indent=1)
 
     import social_post
     caption = (f"Satisfying Glass Fruit Cutting ASMR {emoji} {fruit} Crystal Fruit | {hook}\n"
                f"Oddly satisfying crystal {fruit.lower()} cutting ASMR with relaxing ASMR sounds — so satisfying to watch, perfect clean slice.\n"
                "Which one should we cut next? 👇\n\n"
                "#glassfruit #crystalfruit #aiasmr #glasscutting #satisfying #asmr #oddlysatisfying #cuttingasmr #asmrsounds #relaxing #reels #viralreels #fyp\n\nAI-generated video.")
-    results={}
+    done_platforms=set(state.get(name,[]))
+    results={p:"✅" for p in done_platforms}
     for label, fn in [("Facebook", lambda: social_post.post_facebook(caption)),
                       ("Instagram", lambda: social_post.post_instagram(caption)),
                       ("TikTok", lambda: social_post.post_tiktok(caption, False))]:
+        if label in done_platforms:
+            print(label, "pehle ho chuka, skip"); continue
         try:
-            results[label]="✅"; print(label, "OK:", fn())
+            results[label]="✅"; print(label, "OK:", fn()); done_platforms.add(label)
         except Exception as e:
             results[label]="❌"; print(label, "FAIL:", e)
+    state[name]=sorted(done_platforms); json.dump(state, open(state_file,"w"), indent=1)
     telegram(f"SatisfyingLab post ho gayi\n{title}\nYouTube ✅ https://youtube.com/shorts/{yt}\nFacebook {results.get('Facebook','?')}\nInstagram {results.get('Instagram','?')}\nTikTok {results.get('TikTok','?')} (Buffer)")
-    done.append(name)
-    json.dump(done, open(LEDGER, "w"), indent=1)
-    print("Ledger update:", name)
+    if len(done_platforms)>=3:
+        done.append(name); json.dump(done, open(LEDGER, "w"), indent=1)
+        print("Ledger update:", name)
+    else:
+        print("Kuch platform fail, agli run mein sirf wahi retry hoga:", name)
 
 if __name__ == "__main__":
     main()
