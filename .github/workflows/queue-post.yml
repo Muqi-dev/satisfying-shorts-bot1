@@ -35,7 +35,7 @@ jobs:
       - name: Save ledger
         run: |
           git config user.name "queue-bot"; git config user.email "bot@users.noreply.github.com"
-          git add queue_ledger.json && git commit -m "Queue ledger update" && git push || echo "ledger unchanged"
+          git add queue_ledger.json queue_state.json 2>/dev/null || git add queue_ledger.json && git commit -m "Queue ledger update" && git push || echo "ledger unchanged"
 
 
 
