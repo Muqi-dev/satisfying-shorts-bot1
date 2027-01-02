@@ -1,7 +1,7 @@
 """Release queue poster: Flow videos GitHub Release 'queue' mein hoti hain.
 Roz US time par ek video nikaal kar YouTube/Facebook/Instagram/TikTok post karta hai.
 Jo post ho jaye ledger mein likh jata hai, dobara nahi hoti."""
-import json, os, re, shutil, sys
+import json, os, re, shutil, subprocess, sys, datetime
 import requests
 
 REPO = "Muqi-dev/satisfying-shorts-bot1"
@@ -47,6 +47,15 @@ def main():
     open("generated/final.mp4", "wb").write(dl.content)
     open("generated/info.txt", "w").write("TITLE:\n" + title + "\n")
     print("Video:", name, "| Title:", title)
+    # Quality: 1080x1920 upscale + loudnorm, fail ho to asal video hi chalegi
+    try:
+        subprocess.run(["ffmpeg","-y","-i","generated/final.mp4","-vf","scale=1080:1920:flags=lanczos,unsharp=5:5:0.6","-af","loudnorm=I=-14:TP=-1.5:LRA=11","-c:v","libx264","-preset","medium","-crf","18","-c:a","aac","-b:a","192k","generated/final_hq.mp4"],check=True,capture_output=True,timeout=300)
+        if os.path.getsize("generated/final_hq.mp4")>100000:
+            shutil.move("generated/final_hq.mp4","generated/final.mp4"); print("HQ 1080p + loudnorm ho gaya")
+    except Exception as e:
+        print("HQ skip, asal video chalegi:", e)
+    if len(todo)<=2:
+        telegram(f"SatisfyingLab queue kam reh gayi hai: sirf {len(todo)} videos baqi hain")
 
     import daily_run
     desc = ("🔊 Earbuds ON for maximum satisfaction\n" f"Satisfying glass fruit cutting ASMR — crystal {fruit.lower()} slicing with crisp glass cutting sounds, no talking. Oddly satisfying crystal fruit ASMR for sleep and relaxation. "
